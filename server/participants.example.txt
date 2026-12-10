@@ -1,0 +1,7 @@
+# One name per line. Lines starting with # are ignored.
+# Optional: "Name, email, team"
+Alice Johnson, alice@example.com, Platform
+Bob Smith, bob@example.com, Platform
+Carla Gomez, carla@example.com, Design
+Dev Patel
+Erin O'Neil
