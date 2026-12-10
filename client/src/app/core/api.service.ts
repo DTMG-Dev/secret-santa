@@ -11,6 +11,11 @@ export interface SantaUser {
   gifteeName: string | null;
 }
 
+export interface SantaKeyChange {
+  santaKey: string | null;
+  gifteeName: string | null;
+}
+
 /** Thin typed wrapper over the REST API. The session cookie is sent automatically (same origin). */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -31,6 +36,20 @@ export class ApiService {
   }
   addUser(name: string, email: string) {
     return firstValueFrom(this.http.post<SantaUser>('/api/admin/users', { name, email }));
+  }
+  updateUser(id: string, patch: { name?: string; email?: string }) {
+    return firstValueFrom(this.http.patch<SantaUser>(`/api/admin/users/${id}`, patch));
+  }
+  deleteUser(id: string) {
+    return firstValueFrom(this.http.delete<{ deleted: string }>(`/api/admin/users/${id}`));
+  }
+  resetSantaKeys(password: string) {
+    return firstValueFrom(this.http.post<{ cleared: number }>('/api/admin/santa-keys/reset', { password }));
+  }
+  changeSantaKey(id: string, santaKey: string | null, password: string) {
+    return firstValueFrom(
+      this.http.put<SantaKeyChange>(`/api/admin/users/${id}/santa-key`, { santaKey, password }),
+    );
   }
 
   reveal(code: string) {

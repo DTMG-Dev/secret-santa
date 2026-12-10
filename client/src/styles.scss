@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 /* ---------------------------------------------------------------------------
    Secret Santa – global theme. Dark = snowy Christmas night, light = snowy
    Christmas morning. Switched with <html data-theme="dark|light">.
@@ -261,9 +263,10 @@ h2 {
   }
 }
 
-input[type='text'],
-input[type='email'],
-input[type='password'] {
+input[type='text']:not(.mat-mdc-input-element),
+input[type='email']:not(.mat-mdc-input-element),
+input[type='password']:not(.mat-mdc-input-element),
+select {
   width: 100%;
   font: inherit;
   padding: 0.75rem 0.95rem;
@@ -306,4 +309,44 @@ input[type='password'] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* ---- Angular Material ------------------------------------------------------
+   Cards and dialogs are cream "paper" in both day and night themes, so Material
+   always uses its light scheme, tinted with Christmas red + pine green. */
+html {
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$red-palette,
+        tertiary: mat.$green-palette,
+      ),
+      typography: (
+        plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+        brand-family: var(--font-display),
+      ),
+      density: 0,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--surface),
+      container-shape: 18px,
+      subhead-font: var(--font-display),
+      subhead-color: var(--surface-text),
+      supporting-text-color: var(--surface-text),
+    )
+  );
+}
+.santa-dialog .mat-mdc-dialog-surface {
+  border-top: 6px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #c8102e 0 14px, #fff 14px 28px) 6;
+}
+.cdk-overlay-dark-backdrop {
+  background: rgb(8 6 18 / 0.62);
+}
+.santa-dialog .mat-mdc-form-field {
+  width: 100%;
 }

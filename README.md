@@ -2,9 +2,11 @@
 
 A minimal Secret Santa web app (MongoDB, Express, Angular, Node.js).
 
-* **Admins** (up to two) sign in, register people (name + email) and privately shares each person's **secret code**.
-* **Everyone else** opens the main page, enters their secret code and sees who they buy a gift for.
-  Giftees are assigned at random on the first reveal and never change on later reveals.
+* **Admins** (up to two) sign in, register people (name + email) and privately share each person's
+  **secret code** or **personal link**. They can edit and delete people, and, with a separate
+  `SANTAKEY_PASSWORD`, change one person's giftee or reset everyone's.
+* **Everyone else** opens their personal link (or enters their code on the main page) and sees who they buy a gift for.
+  Giftees are assigned at random on the first reveal and are never changed automatically after that.
 
 ```
 secret-santa/
@@ -59,6 +61,7 @@ The real-database tests create a throwaway `secret-santa-test-xxxx` database and
 | `ADMIN1_PASSWORD` | yes | First admin's password. Changing it signs that admin out everywhere. |
 | `ADMIN2_USERNAME` | no | Second admin's username (must differ from admin 1). Set both admin 2 values or leave both empty. |
 | `ADMIN2_PASSWORD` | no | Second admin's password. |
+| `SANTAKEY_PASSWORD` | no | Extra password needed to change someone's giftee or reset all santaKeys. Leave empty to turn those off. |
 | `JWT_SECRET` | yes | 32+ random characters that sign the admin session cookie (`npm run gen-secret --prefix server`). |
 | `APP_ORIGIN` | yes | URL the UI is served from, no trailing slash. `http://localhost:4200` for local dev, `https://<service>.onrender.com` on Render. Used for the CSRF origin check. |
 | `PORT` | no | Default `3000`. |
@@ -96,9 +99,20 @@ JavaScript POST, so chat-app link previews do not trigger an assignment.
 * The `$exists: false` filter means a user can never get two assignments, even when revealing twice at once.
 * Look-ahead: when only one other person still has to reveal and they have not been picked yet,
   they are chosen, so the last person is never left with only themselves.
-* If someone is still left with only themselves (for example a person registered after everyone else
-  revealed), an existing pair `S → G` becomes `S → newcomer → G`. **S's giftee changes** in that case,
-  so register everyone before sharing codes.
+* **A santaKey is never changed automatically.** If someone is left with only themselves (for example a
+  person registered after everyone else revealed), they get a "nobody free for you yet, contact the
+  organizer" message, and nobody else's match is touched. Register everyone before sharing codes.
+
+**Admin changes (Angular Material dialogs)**
+* *Edit*: name and email (email stays unique).
+* *Delete*: shows a warning first. Refused while someone is buying for that person, so nobody's
+  santaKey is cleared as a side effect: change that person's giftee first.
+* *🔁 Change* (needs `SANTAKEY_PASSWORD`): sets or clears **only that person's** santaKey. Giftees who
+  already have a Secret Santa are disabled in the list and refused by the server (unique index), never swapped.
+* *♻️ Reset all santaKeys* (needs `SANTAKEY_PASSWORD`, next to Refresh): removes every santaKey after a
+  warning, so everyone gets a fresh random giftee on their next reveal.
+* Personal links are built from the address the admin page is opened on, so after hosting they show the
+  hosted URL (for example `https://<service>.onrender.com/reveal/<code>`) automatically.
 * With fewer than two people, the page says there is nobody to buy for yet.
 
 **Security**
@@ -114,7 +128,7 @@ JavaScript POST, so chat-app link previews do not trigger an assignment.
 2. **Render**: *New → Blueprint*, pick this repo. `render.yaml` creates one web service that builds the
    Angular app and serves it with the API from the same origin. `JWT_SECRET` is generated for you.
 3. Set the secret env vars when prompted: `MONGODB_URI`, `ADMIN1_USERNAME`, `ADMIN1_PASSWORD`,
-   `ADMIN2_USERNAME`, `ADMIN2_PASSWORD` (leave both empty for a single admin),
+   `ADMIN2_USERNAME`, `ADMIN2_PASSWORD` (leave both empty for a single admin), `SANTAKEY_PASSWORD`,
    and `APP_ORIGIN=https://<service>.onrender.com` (the service's URL, no trailing slash).
 4. After the deploy, `https://<service>.onrender.com/api/health` should return `{"ok":true}`.
 

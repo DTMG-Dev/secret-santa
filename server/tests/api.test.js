@@ -8,6 +8,7 @@ const request = require('supertest');
 const { Types } = require('mongoose');
 const { createApp } = require('../src/app');
 const { SantaUser, randomObjectId } = require('../src/models/SantaUser');
+const adminUsers = require('../src/services/adminUsers');
 const { testConfig, q } = require('./helpers');
 
 const config = testConfig();
@@ -170,6 +171,64 @@ describe('admin users', () => {
     jest.spyOn(SantaUser, 'create').mockRejectedValue(Object.assign(new Error('dup'), { code: 11000 }));
     const res = await request(app).post('/api/admin/users').set('Origin', ORIGIN).set('Cookie', cookie).send({ name: 'A', email: 'a@x.io' });
     expect(res.status).toBe(409);
+  });
+});
+
+describe('edit, delete and santaKey change', () => {
+  const id = () => String(randomObjectId());
+
+  test('all require an admin session', async () => {
+    const x = id();
+    expect((await request(app).patch(`/api/admin/users/${x}`).set('Origin', ORIGIN).send({ name: 'A' })).status).toBe(401);
+    expect((await request(app).delete(`/api/admin/users/${x}`).set('Origin', ORIGIN)).status).toBe(401);
+    expect((await request(app).put(`/api/admin/users/${x}/santa-key`).set('Origin', ORIGIN).send({ santaKey: null, password: 'key-secret' })).status).toBe(401);
+  });
+
+  test('edit validates and saves', async () => {
+    const cookie = await login();
+    const x = id();
+    const spy = jest.spyOn(adminUsers, 'updateUser');
+    const send = (body, target = x) => request(app).patch(`/api/admin/users/${target}`).set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    expect((await send({})).status).toBe(400);
+    expect((await send({ email: 'nope' })).status).toBe(400);
+    expect((await send({ name: 'A' }, 'not-an-id')).status).toBe(404);
+    jest.spyOn(SantaUser, 'findByIdAndUpdate').mockReturnValue(q({ _id: x, name: 'New', email: 'n@x.io' }));
+    const res = await send({ name: ' New ', email: 'N@x.io' });
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith(x, { name: 'New', email: 'n@x.io' });
+  });
+
+  test('santaKey change needs the extra password', async () => {
+    const cookie = await login();
+    const x = id();
+    const change = jest.spyOn(adminUsers, 'changeSantaKey').mockResolvedValue({ santaKey: null, gifteeName: null, other: null });
+    const put = (body) => request(app).put(`/api/admin/users/${x}/santa-key`).set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    expect((await put({ santaKey: null, password: 'wrong' })).status).toBe(403);
+    expect((await put({ santaKey: 'bad', password: 'key-secret' })).status).toBe(400);
+    expect(change).not.toHaveBeenCalled();
+    expect((await put({ santaKey: null, password: 'key-secret' })).status).toBe(200);
+    expect(change).toHaveBeenCalledWith(x, null);
+  });
+
+  test('reset all santaKeys needs the extra password', async () => {
+    const cookie = await login();
+    const reset = jest.spyOn(adminUsers, 'resetAllSantaKeys').mockResolvedValue({ cleared: 3 });
+    const post = (body) => request(app).post('/api/admin/santa-keys/reset').set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    expect((await request(app).post('/api/admin/santa-keys/reset').set('Origin', ORIGIN).send({ password: 'key-secret' })).status).toBe(401);
+    expect((await post({ password: 'nope' })).status).toBe(403);
+    expect(reset).not.toHaveBeenCalled();
+    const ok = await post({ password: 'key-secret' });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ cleared: 3 });
+  });
+
+  test('santaKey change is off when SANTAKEY_PASSWORD is unset', async () => {
+    const off = createApp(testConfig({ SANTAKEY_PASSWORD: '' }), { clientDist: '/nonexistent' });
+    const res = await request(off).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'admin', password: 'a-very-long-password' });
+    const cookie = res.headers['set-cookie'][0].split(';')[0];
+    const put = await request(off).put(`/api/admin/users/${id()}/santa-key`).set('Origin', ORIGIN).set('Cookie', cookie).send({ santaKey: null, password: '' });
+    expect(put.status).toBe(403);
+    expect(put.body.error).toMatch(/turned off/);
   });
 });
 

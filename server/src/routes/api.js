@@ -5,7 +5,8 @@ const { z } = require('zod');
 const { rateLimit } = require('express-rate-limit');
 const { SantaUser } = require('../models/SantaUser');
 const { revealFor } = require('../services/assign');
-const { COOKIE, checkCredentials, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');
+const adminUsers = require('../services/adminUsers');
+const { COOKIE, safeEqual, checkCredentials, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/; // Types.ObjectId.isValid() also accepts any 12-char string.
 
@@ -18,6 +19,16 @@ const newUserBody = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address')),
 });
 const revealBody = z.object({ code: z.string().trim().max(100) });
+const editUserBody = z
+  .object({
+    name: newUserBody.shape.name.optional(),
+    email: newUserBody.shape.email.optional(),
+  })
+  .refine((b) => b.name !== undefined || b.email !== undefined, { message: 'Nothing to change' });
+const santaKeyBody = z.object({
+  santaKey: z.union([z.string().regex(OBJECT_ID, 'Pick a valid person'), z.null()]),
+  password: z.string().max(200),
+});
 
 function limiter(limit, message) {
   return rateLimit({
@@ -95,6 +106,47 @@ function apiRoutes(config) {
       if (err && err.code === 11000) return res.status(409).json({ error: 'Someone with that email is already registered.' });
       throw err;
     }
+  });
+
+  /** 404 unless :id is a well-formed ObjectId (Mongoose would throw a CastError). */
+  const validId = (req, res, next) => (OBJECT_ID.test(req.params.id) ? next() : res.status(404).json({ error: 'That person no longer exists.' }));
+
+  admin.patch('/users/:id', validId, async (req, res) => {
+    const body = parse(editUserBody, req, res);
+    if (!body) return;
+    const u = await adminUsers.updateUser(req.params.id, body);
+    res.json({ id: String(u._id), name: u.name, email: u.email });
+  });
+
+  admin.delete('/users/:id', validId, async (req, res) => {
+    res.json(await adminUsers.deleteUser(req.params.id));
+  });
+
+  const keyLimiter = limiter(10, 'Too many wrong santaKey passwords. Try again in 15 minutes.');
+  /** Every santaKey change needs SANTAKEY_PASSWORD on top of the admin session. */
+  const checkKeyPassword = (req, res) => {
+    if (!config.santaKeyPassword) {
+      res.status(403).json({ error: 'Changing santaKeys is turned off. Set SANTAKEY_PASSWORD in the server .env to enable it.' });
+      return false;
+    }
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!safeEqual(password, config.santaKeyPassword)) {
+      res.status(403).json({ error: 'Wrong santaKey password.' });
+      return false;
+    }
+    return true;
+  };
+
+  admin.put('/users/:id/santa-key', validId, keyLimiter, async (req, res) => {
+    const body = parse(santaKeyBody, req, res);
+    if (!body || !checkKeyPassword(req, res)) return;
+    res.json(await adminUsers.changeSantaKey(req.params.id, body.santaKey));
+  });
+
+  admin.post('/santa-keys/reset', keyLimiter, async (req, res) => {
+    const body = parse(z.object({ password: z.string().max(200) }), req, res);
+    if (!body || !checkKeyPassword(req, res)) return;
+    res.json(await adminUsers.resetAllSantaKeys());
   });
 
   router.use('/admin', admin);

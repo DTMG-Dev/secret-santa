@@ -4,10 +4,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ApiService, SantaUser, errorMessage } from '../../core/api.service';
 import { Holly } from '../../decor/holly';
+import { ComponentType } from '@angular/cdk/portal';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { EditUserDialog } from './dialogs/edit-user-dialog';
+import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
+import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
+import { ResetKeysData, ResetKeysDialog } from './dialogs/reset-keys-dialog';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [FormsModule, Holly],
+  imports: [FormsModule, Holly, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -30,6 +39,10 @@ export class AdminPage implements OnInit {
   protected shown = signal<ReadonlySet<string>>(new Set());
   protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
   private copyTimer?: ReturnType<typeof setTimeout>;
+
+  /** Banner above the table for edit/delete/change results. */
+  protected notice = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  private dialog = inject(MatDialog);
 
   ngOnInit() {
     void this.load();
@@ -81,6 +94,41 @@ export class AdminPage implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  // ---- Edit / delete / change santaKey (Material dialogs) -------------------
+  private openDialog<C>(component: ComponentType<C>, data: unknown) {
+    this.notice.set(null);
+    const ref = this.dialog.open<C, unknown, string>(component, {
+      data,
+      width: '30rem',
+      maxWidth: 'calc(100vw - 2rem)',
+      panelClass: 'santa-dialog',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+    });
+    ref.afterClosed().subscribe((msg) => {
+      if (!msg) return;
+      this.notice.set({ kind: 'ok', text: msg });
+      void this.load();
+    });
+  }
+
+  edit(u: SantaUser) {
+    this.openDialog(EditUserDialog, u);
+  }
+
+  remove(u: SantaUser) {
+    const gifterName = this.users().find((x) => x.santaKey === u.id)?.name ?? null;
+    this.openDialog(DeleteUserDialog, { user: u, gifterName } satisfies DeleteUserData);
+  }
+
+  resetAll() {
+    this.openDialog(ResetKeysDialog, { revealed: this.revealedCount(), total: this.users().length } satisfies ResetKeysData);
+  }
+
+  changeKey(u: SantaUser) {
+    this.openDialog(SantaKeyDialog, { user: u, users: this.users() } satisfies SantaKeyData);
   }
 
   /** Personal link that opens the gift automatically. */

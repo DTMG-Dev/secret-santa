@@ -146,13 +146,22 @@ th {
   color: var(--muted);
 }
 .email {
-  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+td:first-child {
+  min-width: 7rem;
 }
 .code-cell {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
+  gap: 0.4rem;
+  max-width: 17rem;
+  code {
+    flex-basis: 100%;
+    width: max-content;
+    max-width: max-content;
+  }
 }
 code {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -176,8 +185,74 @@ code {
   }
 }
 
+/* ---- Personal link, edit, delete, change giftee --------------------------- */
+.link-text {
+  display: block;
+  max-width: 17rem;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+.change {
+  margin-top: 0.35rem;
+}
+.actions {
+  white-space: nowrap;
+  .btn + .btn {
+    margin-left: 0.35rem;
+  }
+}
+.btn.danger {
+  background: transparent;
+  border: 1px solid #b3261e;
+  color: #b3261e;
+  &:hover:not(:disabled) {
+    background: #b3261e;
+    color: #fff;
+  }
+}
+.alert {
+  position: relative;
+  padding-right: 2.2rem;
+}
+.dismiss {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.5rem;
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
 /* Stack the table into cards on small screens. */
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  td > * {
+    grid-column: 2;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    &::before {
+      width: 6.5rem;
+    }
+    .btn + .btn {
+      margin-left: 0;
+    }
+  }
+  .link-text {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   thead {
     display: none;
   }
@@ -189,6 +264,11 @@ code {
   .code-cell {
     white-space: normal;
     flex-wrap: wrap;
+    max-width: none;
+    code {
+      width: auto;
+      max-width: 100%;
+    }
   }
   code {
     overflow-wrap: anywhere;
@@ -206,4 +286,11 @@ code {
       color: var(--muted);
     }
   }
+}
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
 }

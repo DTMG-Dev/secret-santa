@@ -14,6 +14,8 @@ const schema = z
     // Second admin is optional: set both or neither.
     ADMIN2_USERNAME: optional,
     ADMIN2_PASSWORD: optional,
+    // Extra password needed to change someone's santaKey. Unset = feature off.
+    SANTAKEY_PASSWORD: optional,
     JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters (run "npm run gen-secret")'),
     APP_ORIGIN: z.url('APP_ORIGIN must be a URL like https://santa.example.com').transform((u) => u.replace(/\/+$/, '')),
     TRUST_PROXY: z.string().default('0'),
@@ -45,6 +47,7 @@ function loadConfig(env = process.env) {
       { username: c.ADMIN1_USERNAME, password: c.ADMIN1_PASSWORD },
       ...(c.ADMIN2_USERNAME ? [{ username: c.ADMIN2_USERNAME.trim(), password: c.ADMIN2_PASSWORD }] : []),
     ],
+    santaKeyPassword: c.SANTAKEY_PASSWORD || null,
     jwtSecret: c.JWT_SECRET,
     appOrigin: c.APP_ORIGIN,
     trustProxy: /^\d+$/.test(tp) ? Number(tp) : tp === 'true',

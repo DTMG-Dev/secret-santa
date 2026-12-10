@@ -26,5 +26,7 @@ services:
         sync: false
       - key: ADMIN2_PASSWORD
         sync: false
+      - key: SANTAKEY_PASSWORD
+        sync: false
       - key: JWT_SECRET
         generateValue: true

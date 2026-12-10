@@ -11,6 +11,7 @@ function testConfig(overrides = {}) {
     ADMIN1_PASSWORD: 'a-very-long-password',
     ADMIN2_USERNAME: 'elf',
     ADMIN2_PASSWORD: 'another-long-password',
+    SANTAKEY_PASSWORD: 'key-secret',
     APP_ORIGIN: 'http://localhost:3000',
     ...overrides,
   });

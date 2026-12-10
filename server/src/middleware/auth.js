@@ -68,4 +68,4 @@ function requireAdmin(config) {
   };
 }
 
-module.exports = { COOKIE, checkCredentials, cookieOptions, signSession, requireAdmin };
+module.exports = { COOKIE, safeEqual, checkCredentials, cookieOptions, signSession, requireAdmin };

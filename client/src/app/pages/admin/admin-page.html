@@ -16,14 +16,15 @@
       <div class="alert ok" role="status">{{ added() }}</div>
     }
     <div class="grid">
-      <div class="field">
-        <label for="name">Name</label>
-        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required [(ngModel)]="name" />
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" maxlength="254" autocomplete="off" required [(ngModel)]="email" />
-      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Name</mat-label>
+        <input matInput id="name" name="name" type="text" maxlength="100" autocomplete="off" required [(ngModel)]="name" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput id="email" name="email" type="email" maxlength="254" autocomplete="off" required email [(ngModel)]="email" />
+        <mat-error>Enter a valid email</mat-error>
+      </mat-form-field>
     </div>
     <button class="btn primary" type="submit" [disabled]="saving() || !name.trim() || !email.trim()">
       {{ saving() ? 'Adding…' : '🎁 Add person' }}
@@ -33,13 +34,25 @@
   <div class="card list">
     <div class="list-head">
       <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
-      <button type="button" class="btn outline small" (click)="refresh()" [disabled]="refreshing()">
-        {{ refreshing() ? 'Refreshing…' : '↻ Refresh' }}
-      </button>
+      <div class="list-tools">
+        <button type="button" class="btn small danger" (click)="resetAll()" [disabled]="revealedCount() === 0" title="Remove every santaKey">
+          ♻️ Reset all santaKeys
+        </button>
+        <button type="button" class="btn outline small" (click)="refresh()" [disabled]="refreshing()">
+          {{ refreshing() ? 'Refreshing…' : '↻ Refresh' }}
+        </button>
+      </div>
     </div>
     <p class="muted hint">
       Share each person's code or personal link privately with them. {{ revealedCount() }} of {{ users().length }} have revealed.
     </p>
+
+    @if (notice(); as n) {
+      <div class="alert" [class.ok]="n.kind === 'ok'" [class.error]="n.kind === 'error'" role="status">
+        {{ n.text }}
+        <button type="button" class="dismiss" (click)="notice.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
 
     @if (listError()) {
       <div class="alert error" role="alert">{{ listError() }}</div>
@@ -56,8 +69,9 @@
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Email</th>
-              <th scope="col">Secret code</th>
+              <th scope="col">Secret code &amp; personal link</th>
               <th scope="col">Gifting to (santaKey)</th>
+              <th scope="col" class="actions-col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -88,6 +102,8 @@
                       {{ copied() === 'link:' + u.id ? 'Copied ✓' : '🔗 Copy link' }}
                     </button>
                   </span>
+                  <!-- Plain text, not a link: opening it here would reveal for this person. -->
+                  <span class="link-text" [attr.title]="linkFor(u.id)">{{ linkFor(u.id) }}</span>
                 </td>
                 <td data-label="Gifting to">
                   @if (u.santaKey) {
@@ -118,6 +134,11 @@
                   } @else {
                     <span class="pending">Not revealed yet</span>
                   }
+                  <button type="button" class="btn small outline change" (click)="changeKey(u)" [attr.aria-label]="'Change who ' + u.name + ' is gifting'">🔁 Change</button>
+                </td>
+                <td data-label="Actions" class="actions">
+                  <button type="button" class="btn small outline" (click)="edit(u)" [attr.aria-label]="'Edit ' + u.name">✏️ Edit</button>
+                  <button type="button" class="btn small danger" (click)="remove(u)" [attr.aria-label]="'Delete ' + u.name">🗑 Delete</button>
                 </td>
               </tr>
             }
@@ -126,4 +147,5 @@
       </div>
     }
   </div>
+
 </section>

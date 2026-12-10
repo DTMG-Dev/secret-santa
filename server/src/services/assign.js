@@ -38,7 +38,8 @@ async function claim(requesterId, gifteeId) {
  * Return the name of the person `requesterId` buys a gift for, assigning one
  * on first call. Safe under concurrent calls: the unique partial index on
  * santaKey stops two users taking the same giftee, and the
- * `santaKey: { $exists: false }` filter stops one user getting two.
+ * `santaKey: { $exists: false }` filter stops one user getting two. A santaKey,
+ * once set, is never changed here.
  */
 async function revealFor(code) {
   const requesterId = new Types.ObjectId(String(code));
@@ -59,8 +60,8 @@ async function revealFor(code) {
     let pool = unreceived.filter((u) => !u._id.equals(requesterId));
 
     // Look ahead: if exactly one other person still has to reveal and they have
-    // not been picked yet, take them. Otherwise they would be left with only
-    // themselves and someone's existing match would have to change.
+    // not been picked yet, take them. Otherwise they would be left with nobody
+    // but themselves.
     const othersWaiting = users.filter((u) => !u.santaKey && !u._id.equals(requesterId));
     if (othersWaiting.length === 1 && pool.some((u) => u._id.equals(othersWaiting[0]._id))) {
       pool = [othersWaiting[0]];
@@ -77,25 +78,13 @@ async function revealFor(code) {
       continue;
     }
 
-    // The only person left without a Santa is the requester. Swap with an
-    // existing pair S -> G so it becomes S -> requester -> G.
-    const givers = users.filter((u) => u.santaKey && !u._id.equals(requesterId));
-    if (givers.length === 0) {
-      throw new RevealError(409, 'no_giftees', 'Everyone already has a Secret Santa, so there is nobody left for you.');
-    }
-    const s = pickRandom(givers);
-    const g = s.santaKey;
-    try {
-      const moved = await SantaUser.findOneAndUpdate(
-        { _id: s._id, santaKey: g },
-        { $set: { santaKey: requesterId } },
-        { returnDocument: 'after', projection: { _id: 1 } }
-      ).lean();
-      if (!moved) continue; // S changed meanwhile; start over.
-      if (await claim(requesterId, g)) return nameOf(g);
-    } catch (err) {
-      if (!isDuplicateKey(err)) throw err;
-    }
+    // Nobody is free except the requester. Existing matches are never changed
+    // automatically (only an admin may change a santaKey), so stop here.
+    throw new RevealError(
+      409,
+      'no_giftees',
+      'Everyone left already has a Secret Santa, so there is nobody free for you yet. Please contact the organizer.'
+    );
   }
   throw new RevealError(503, 'busy', 'Lots of people are revealing right now. Please try again in a moment.');
 }
