@@ -26,6 +26,8 @@ export class AdminPage implements OnInit {
   protected listError = signal('');
   protected copied = signal<string | null>(null);
   protected refreshing = signal(false);
+  /** Rows whose giftee the admin chose to show; everything else stays masked. */
+  protected shown = signal<ReadonlySet<string>>(new Set());
   protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
   private copyTimer?: ReturnType<typeof setTimeout>;
 
@@ -42,6 +44,14 @@ export class AdminPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  toggleShown(id: string) {
+    this.shown.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   async refresh() {

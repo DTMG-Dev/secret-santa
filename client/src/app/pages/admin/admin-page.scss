@@ -72,6 +72,48 @@ h2 {
   font-size: 0.75rem;
   opacity: 0.8;
 }
+.gift-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.masked {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+.eye {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--surface-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  &:hover {
+    border-color: var(--pine);
+    background: color-mix(in srgb, var(--gold) 15%, transparent);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--pine);
+    color: var(--pine);
+  }
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
 .pending {
   font-style: italic;
   color: var(--muted);
@@ -135,7 +177,7 @@ code {
 }
 
 /* Stack the table into cards on small screens. */
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   thead {
     display: none;
   }
