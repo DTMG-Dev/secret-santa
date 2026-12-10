@@ -56,9 +56,9 @@ The real-database tests create a throwaway `secret-santa-test-xxxx` database and
 | --- | --- | --- |
 | `MONGODB_URI` | yes | MongoDB connection string. Put the database name in the path, e.g. `...mongodb.net/secret-santa?...` (otherwise MongoDB uses `test`). |
 | `ADMIN1_USERNAME` | yes | First admin's username. |
-| `ADMIN1_PASSWORD` | yes | First admin's password, at least 12 characters. Changing it signs that admin out everywhere. |
+| `ADMIN1_PASSWORD` | yes | First admin's password. Changing it signs that admin out everywhere. |
 | `ADMIN2_USERNAME` | no | Second admin's username (must differ from admin 1). Set both admin 2 values or leave both empty. |
-| `ADMIN2_PASSWORD` | no | Second admin's password, at least 12 characters. |
+| `ADMIN2_PASSWORD` | no | Second admin's password. |
 | `JWT_SECRET` | yes | 32+ random characters that sign the admin session cookie (`npm run gen-secret --prefix server`). |
 | `APP_ORIGIN` | yes | URL the UI is served from, no trailing slash. `http://localhost:4200` for local dev, `https://<service>.onrender.com` on Render. Used for the CSRF origin check. |
 | `PORT` | no | Default `3000`. |

@@ -119,7 +119,8 @@ describe('two admins', () => {
     expect(testConfig({ ADMIN2_USERNAME: '', ADMIN2_PASSWORD: '' }).admins).toHaveLength(1);
     expect(() => testConfig({ ADMIN2_PASSWORD: '' })).toThrow(/ADMIN2/);
     expect(() => testConfig({ ADMIN2_USERNAME: 'admin' })).toThrow(/differ/);
-    expect(() => testConfig({ ADMIN2_PASSWORD: 'short' })).toThrow(/12 characters/);
+    expect(() => testConfig({ ADMIN1_PASSWORD: 'short', ADMIN2_PASSWORD: 'tiny' })).not.toThrow();
+    expect(() => testConfig({ ADMIN1_PASSWORD: '' })).toThrow(/ADMIN1_PASSWORD/);
   });
 });
 

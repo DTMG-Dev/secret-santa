@@ -10,7 +10,7 @@ const schema = z
     PORT: z.coerce.number().int().positive().default(3000),
     MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
     ADMIN1_USERNAME: z.string().trim().min(1, 'ADMIN1_USERNAME is required'),
-    ADMIN1_PASSWORD: z.string().min(12, 'ADMIN1_PASSWORD must be at least 12 characters'),
+    ADMIN1_PASSWORD: z.string().min(1, 'ADMIN1_PASSWORD is required'),
     // Second admin is optional: set both or neither.
     ADMIN2_USERNAME: optional,
     ADMIN2_PASSWORD: optional,
@@ -21,10 +21,6 @@ const schema = z
   })
   .refine((c) => !c.ADMIN2_USERNAME === !c.ADMIN2_PASSWORD, {
     message: 'Set both ADMIN2_USERNAME and ADMIN2_PASSWORD, or leave both empty',
-    path: ['ADMIN2_PASSWORD'],
-  })
-  .refine((c) => !c.ADMIN2_PASSWORD || c.ADMIN2_PASSWORD.length >= 12, {
-    message: 'ADMIN2_PASSWORD must be at least 12 characters',
     path: ['ADMIN2_PASSWORD'],
   })
   .refine((c) => !c.ADMIN2_USERNAME || c.ADMIN2_USERNAME.trim() !== c.ADMIN1_USERNAME, {
