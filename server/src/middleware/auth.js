@@ -1,9 +1,37 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
-const { Admin } = require('../models');
 
 const COOKIE = 'ss_admin';
+const AUDIENCE = 'secret-santa-admin';
+
+const sha256 = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest();
+
+/** Constant-time string comparison (hashing first makes lengths equal). */
+function safeEqual(a, b) {
+  return crypto.timingSafeEqual(sha256(a), sha256(b));
+}
+
+/** Changes whenever that admin's username or password changes, so old sessions die. */
+function credentialVersion(config, admin) {
+  return crypto
+    .createHmac('sha256', config.jwtSecret)
+    .update(`${admin.username}\0${admin.password}`)
+    .digest('base64url')
+    .slice(0, 16);
+}
+
+/** Returns the matching admin or null. Checks every admin so timing reveals nothing. */
+function checkCredentials(config, username, password) {
+  let match = null;
+  for (const admin of config.admins) {
+    const userOk = safeEqual(username, admin.username);
+    const passOk = safeEqual(password, admin.password);
+    if (userOk && passOk && !match) match = admin;
+  }
+  return match;
+}
 
 function cookieOptions(config) {
   return {
@@ -16,27 +44,28 @@ function cookieOptions(config) {
 }
 
 function signSession(config, admin) {
-  return jwt.sign({ sub: String(admin._id), sv: admin.sessionVersion }, config.jwtSecret, {
+  return jwt.sign({ sub: admin.username, cv: credentialVersion(config, admin) }, config.jwtSecret, {
     algorithm: 'HS256',
     expiresIn: `${config.sessionHours}h`,
-    audience: 'secret-santa-admin',
+    audience: AUDIENCE,
   });
 }
 
+/** Server-side guard for every admin API route. */
 function requireAdmin(config) {
-  return async (req, res, next) => {
+  return (req, res, next) => {
+    const raw = req.cookies?.[COOKIE];
+    if (!raw) return res.status(401).json({ error: 'Please sign in' });
     try {
-      const raw = req.cookies?.[COOKIE];
-      if (!raw) return res.status(401).json({ error: 'Not signed in' });
-      const claims = jwt.verify(raw, config.jwtSecret, { algorithms: ['HS256'], audience: 'secret-santa-admin' });
-      const admin = await Admin.findById(claims.sub).lean();
-      if (!admin || admin.sessionVersion !== claims.sv) return res.status(401).json({ error: 'Session expired' });
-      req.admin = { id: String(admin._id), username: admin.username };
+      const claims = jwt.verify(raw, config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE });
+      const admin = config.admins.find((a) => a.username === claims.sub);
+      if (!admin || claims.cv !== credentialVersion(config, admin)) throw new Error('stale');
+      req.admin = { username: admin.username };
       next();
     } catch {
-      res.status(401).json({ error: 'Session expired' });
+      res.status(401).json({ error: 'Your session expired. Please sign in again.' });
     }
   };
 }
 
-module.exports = { COOKIE, cookieOptions, signSession, requireAdmin };
+module.exports = { COOKIE, safeEqual, checkCredentials, cookieOptions, signSession, requireAdmin };

@@ -1,0 +1,6 @@
+# Keep local secrets and build leftovers out of Vercel uploads (vercel CLI).
+server/.env
+**/.env
+**/node_modules
+client/dist
+client/.angular

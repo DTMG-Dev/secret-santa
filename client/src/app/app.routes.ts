@@ -3,25 +3,27 @@ import { adminGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   {
-    path: 's/:token',
-    title: 'Your Secret Santa match',
-    loadComponent: () => import('./pages/participant/participant-page').then((m) => m.ParticipantPage),
+    path: '',
+    pathMatch: 'full',
+    title: 'Reveal your Secret Santa',
+    loadComponent: () => import('./pages/reveal/reveal-page').then((m) => m.RevealPage),
   },
   {
-    path: 'admin/login',
-    title: 'Organizer sign-in · Secret Santa',
+    // Personal link shared by the admin: opens the gift automatically.
+    path: 'reveal/:code',
+    title: 'Your Secret Santa surprise',
+    loadComponent: () => import('./pages/reveal/reveal-page').then((m) => m.RevealPage),
+  },
+  {
+    path: 'login',
+    title: 'Admin sign-in · Secret Santa',
     loadComponent: () => import('./pages/login/login-page').then((m) => m.LoginPage),
   },
   {
     path: 'admin',
-    title: 'Organizer dashboard · Secret Santa',
+    title: 'Admin · Secret Santa',
     canActivate: [adminGuard],
     loadComponent: () => import('./pages/admin/admin-page').then((m) => m.AdminPage),
   },
-  { path: '', pathMatch: 'full', redirectTo: 'admin' },
-  {
-    path: '**',
-    title: 'Not found · Secret Santa',
-    loadComponent: () => import('./pages/not-found/not-found-page').then((m) => m.NotFoundPage),
-  },
+  { path: '**', redirectTo: '' },
 ];

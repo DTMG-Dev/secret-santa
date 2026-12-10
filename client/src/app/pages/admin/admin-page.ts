@@ -1,71 +1,231 @@
-import { Component, ElementRef, OnInit, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { ApiService } from '../../core/api.service';
-import { formatDate } from '../../core/dates';
-import { AdminStore } from './admin-store';
-import { ConfirmDialog } from './confirm-dialog';
-import { EventPanel } from './event-panel';
-import { ParticipantsPanel } from './participants-panel';
-import { RulesPanel } from './rules-panel';
-import { DrawPanel } from './draw-panel';
-import { LinksPanel } from './links-panel';
-import { ResultsPanel } from './results-panel';
+import { ApiService, SantaUser, errorMessage } from '../../core/api.service';
+import { Holly } from '../../decor/holly';
+import { ComponentType } from '@angular/cdk/portal';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { EditUserDialog } from './dialogs/edit-user-dialog';
+import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
+import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
+import { ResetKeysData, ResetKeysDialog } from './dialogs/reset-keys-dialog';
+import { DeleteAllData, DeleteAllDialog } from './dialogs/delete-all-dialog';
 
-type Tab = 'event' | 'participants' | 'rules' | 'draw' | 'links' | 'results';
+/** Email bodies use CRLF line breaks, as mailto: (RFC 6068) expects. */
+const LINE_BREAK = String.fromCharCode(13, 10);
 
 @Component({
   selector: 'app-admin-page',
-  imports: [ConfirmDialog, EventPanel, ParticipantsPanel, RulesPanel, DrawPanel, LinksPanel, ResultsPanel],
-  providers: [AdminStore],
+  imports: [FormsModule, Holly, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
 export class AdminPage implements OnInit {
-  protected store = inject(AdminStore);
   private api = inject(ApiService);
   private router = inject(Router);
-  private dialog = viewChild.required(ConfirmDialog);
-  private tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
 
-  protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'event', label: 'Event' },
-    { id: 'participants', label: 'Participants' },
-    { id: 'rules', label: 'Rules' },
-    { id: 'draw', label: 'Draw' },
-    { id: 'links', label: 'Links' },
-    { id: 'results', label: 'Results' },
-  ];
-  protected tab = signal<Tab>('participants');
-  protected formatDate = formatDate;
+  protected name = '';
+  protected email = '';
+  protected saving = signal(false);
+  protected formError = signal('');
+  protected added = signal('');
 
-  async ngOnInit() {
-    this.store.confirmFn = (o) => this.dialog().open(o);
-    await this.store.loadAll();
+  protected users = signal<SantaUser[]>([]);
+  protected loading = signal(true);
+  protected listError = signal('');
+  protected copied = signal<string | null>(null);
+  protected refreshing = signal(false);
+  /** Rows whose giftee the admin chose to show; everything else stays masked. */
+  protected shown = signal<ReadonlySet<string>>(new Set());
+  /** Rows whose secret code and link are shown; masked by default (screen sharing). */
+  protected codesShown = signal<ReadonlySet<string>>(new Set());
+  protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
+  private copyTimer?: ReturnType<typeof setTimeout>;
+
+  /** Banner above the table for edit/delete/change results. */
+  protected notice = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  private dialog = inject(MatDialog);
+
+  ngOnInit() {
+    void this.load();
   }
 
-  select(t: Tab) {
-    this.tab.set(t);
+  async load() {
+    this.listError.set('');
+    try {
+      this.users.set(await this.api.users());
+    } catch (e) {
+      if (!(await this.handleAuth(e))) this.listError.set(errorMessage(e));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  /** WAI-ARIA tabs keyboard support: arrows, Home, End. */
-  onTabKey(e: KeyboardEvent, i: number) {
-    const n = this.tabs.length;
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (i + 1) % n;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + n) % n;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = n - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    this.select(this.tabs[next].id);
-    this.tabButtons()[next]?.nativeElement.focus();
+  toggleCode(id: string) {
+    this.codesShown.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
-  async logout() {
+  toggleShown(id: string) {
+    this.shown.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  async refresh() {
+    this.refreshing.set(true);
+    try {
+      await this.load();
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
+
+  async add(form: NgForm) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.formError.set('');
+    this.added.set('');
+    try {
+      const u = await this.api.addUser(this.name.trim(), this.email.trim());
+      this.added.set(`${u.name} was added.`);
+      form.resetForm();
+      this.name = '';
+      this.email = '';
+      await this.load();
+      document.getElementById('name')?.focus();
+    } catch (e) {
+      if (!(await this.handleAuth(e))) this.formError.set(errorMessage(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  // ---- Edit / delete / change santaKey (Material dialogs) -------------------
+  private openDialog<C>(component: ComponentType<C>, data: unknown) {
+    this.notice.set(null);
+    const ref = this.dialog.open<C, unknown, string>(component, {
+      data,
+      width: '30rem',
+      maxWidth: 'calc(100vw - 2rem)',
+      panelClass: 'santa-dialog',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+    });
+    ref.afterClosed().subscribe((msg) => {
+      if (!msg) return;
+      this.notice.set({ kind: 'ok', text: msg });
+      void this.load();
+    });
+  }
+
+  edit(u: SantaUser) {
+    this.openDialog(EditUserDialog, u);
+  }
+
+  remove(u: SantaUser) {
+    const gifterName = this.users().find((x) => x.santaKey === u.id)?.name ?? null;
+    this.openDialog(DeleteUserDialog, { user: u, gifterName } satisfies DeleteUserData);
+  }
+
+  deleteAll() {
+    this.openDialog(DeleteAllDialog, { total: this.users().length } satisfies DeleteAllData);
+  }
+
+  resetAll() {
+    this.openDialog(ResetKeysDialog, { revealed: this.revealedCount(), total: this.users().length } satisfies ResetKeysData);
+  }
+
+  changeKey(u: SantaUser) {
+    this.openDialog(SantaKeyDialog, { user: u, users: this.users() } satisfies SantaKeyData);
+  }
+
+  /**
+   * Invitation email for one person (personal link + secret code). The admin's
+   * own mail app or Gmail sends it; nothing is sent by the server.
+   */
+  private invitation(u: SantaUser) {
+    const first = u.name.trim().split(/\s+/)[0];
+    const body = [
+      `Hi ${first},`,
+      '',
+      "You're part of our Secret Santa this year! 🎅🎁",
+      '',
+      "Open your personal link to find out who you'll be buying a gift for:",
+      this.linkFor(u.id),
+      '',
+      `Or go to ${location.origin} and enter your secret code:`,
+      u.id,
+      '',
+      'Please keep your link, your code and your giftee a secret. 🤫',
+      '',
+      'Happy holidays!',
+    ].join(LINE_BREAK);
+    return { to: u.email, subject: '🎅 Your Secret Santa link', body };
+  }
+
+  /** mailto: link: opens the computer's default mail app. */
+  mailtoFor(u: SantaUser) {
+    const m = this.invitation(u);
+    const e = encodeURIComponent;
+    return `mailto:${e(m.to)}?subject=${e(m.subject)}&body=${e(m.body)}`;
+  }
+
+  /** Gmail compose screen in a new tab, whatever the default mail app is. */
+  gmailFor(u: SantaUser) {
+    const m = this.invitation(u);
+    const e = encodeURIComponent;
+    return `https://mail.google.com/mail/?view=cm&fs=1&to=${e(m.to)}&su=${e(m.subject)}&body=${e(m.body)}`;
+  }
+
+  /** Personal link that opens the gift automatically. */
+  linkFor(id: string) {
+    return `${location.origin}/reveal/${id}`;
+  }
+
+  async copy(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback for browsers without async clipboard permission.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    this.copied.set(key);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copied.set(null), 1800);
+  }
+
+  async signOut() {
     try {
       await this.api.logout();
     } finally {
-      await this.router.navigateByUrl('/admin/login');
+      await this.router.navigateByUrl('/');
     }
+  }
+
+  /** On 401 (session expired) send the admin to the login page. */
+  private async handleAuth(e: unknown): Promise<boolean> {
+    if (e instanceof HttpErrorResponse && e.status === 401) {
+      await this.router.navigateByUrl('/login');
+      return true;
+    }
+    return false;
   }
 }

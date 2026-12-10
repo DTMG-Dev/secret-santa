@@ -2,41 +2,32 @@
 
 const { z } = require('zod');
 
-/** Decode a 32-byte key given as hex (64 chars) or base64/base64url. */
-function key32(name) {
-  return z.string().min(1, `${name} is required`).transform((v, ctx) => {
-    const s = v.trim();
-    const buf = /^[0-9a-fA-F]{64}$/.test(s) ? Buffer.from(s, 'hex') : Buffer.from(s, 'base64');
-    if (buf.length !== 32) {
-      ctx.addIssue({ code: 'custom', message: `${name} must be 32 bytes (64 hex chars or base64). Run "npm run gen-keys".` });
-      return z.NEVER;
-    }
-    return buf;
-  });
-}
+const optional = z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().optional());
 
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
     MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
-    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-    ADMIN_USERNAME: z.string().min(1, 'ADMIN_USERNAME is required'),
-    ADMIN_PASSWORD: z.string().optional(),
-    ADMIN_PASSWORD_HASH: z.string().optional(),
-    TOKEN_HMAC_KEY: key32('TOKEN_HMAC_KEY'),
-    TOKEN_ENC_KEY: key32('TOKEN_ENC_KEY'),
+    ADMIN1_USERNAME: z.string().trim().min(1, 'ADMIN1_USERNAME is required'),
+    ADMIN1_PASSWORD: z.string().min(1, 'ADMIN1_PASSWORD is required'),
+    // Second admin is optional: set both or neither.
+    ADMIN2_USERNAME: optional,
+    ADMIN2_PASSWORD: optional,
+    // Extra password needed to change someone's santaKey. Unset = feature off.
+    SANTAKEY_PASSWORD: optional,
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters (run "npm run gen-secret")'),
     APP_ORIGIN: z.url('APP_ORIGIN must be a URL like https://santa.example.com').transform((u) => u.replace(/\/+$/, '')),
-    TRUST_PROXY: z.string().default('1'),
+    TRUST_PROXY: z.string().default('0'),
     SESSION_HOURS: z.coerce.number().positive().max(72).default(8),
   })
-  .refine((c) => c.ADMIN_PASSWORD || c.ADMIN_PASSWORD_HASH, {
-    message: 'Set ADMIN_PASSWORD (min 12 chars) or ADMIN_PASSWORD_HASH (bcrypt)',
-    path: ['ADMIN_PASSWORD'],
+  .refine((c) => !c.ADMIN2_USERNAME === !c.ADMIN2_PASSWORD, {
+    message: 'Set both ADMIN2_USERNAME and ADMIN2_PASSWORD, or leave both empty',
+    path: ['ADMIN2_PASSWORD'],
   })
-  .refine((c) => !c.ADMIN_PASSWORD || c.ADMIN_PASSWORD.length >= 12, {
-    message: 'ADMIN_PASSWORD must be at least 12 characters',
-    path: ['ADMIN_PASSWORD'],
+  .refine((c) => !c.ADMIN2_USERNAME || c.ADMIN2_USERNAME.trim() !== c.ADMIN1_USERNAME, {
+    message: 'ADMIN2_USERNAME must differ from ADMIN1_USERNAME',
+    path: ['ADMIN2_USERNAME'],
   });
 
 function loadConfig(env = process.env) {
@@ -46,20 +37,20 @@ function loadConfig(env = process.env) {
     throw new Error(`Invalid environment configuration:\n${msg}`);
   }
   const c = parsed.data;
-  if (c.TOKEN_HMAC_KEY.equals(c.TOKEN_ENC_KEY)) {
-    throw new Error('Invalid environment configuration:\n - TOKEN_HMAC_KEY and TOKEN_ENC_KEY must be different');
-  }
   const tp = c.TRUST_PROXY;
   return {
     env: c.NODE_ENV,
     isProd: c.NODE_ENV === 'production',
     port: c.PORT,
     mongoUri: c.MONGODB_URI,
+    admins: [
+      { username: c.ADMIN1_USERNAME, password: c.ADMIN1_PASSWORD },
+      ...(c.ADMIN2_USERNAME ? [{ username: c.ADMIN2_USERNAME.trim(), password: c.ADMIN2_PASSWORD }] : []),
+    ],
+    santaKeyPassword: c.SANTAKEY_PASSWORD || null,
     jwtSecret: c.JWT_SECRET,
-    admin: { username: c.ADMIN_USERNAME, password: c.ADMIN_PASSWORD, passwordHash: c.ADMIN_PASSWORD_HASH },
-    tokenKeys: { hmacKey: c.TOKEN_HMAC_KEY, encKey: c.TOKEN_ENC_KEY },
     appOrigin: c.APP_ORIGIN,
-    trustProxy: /^\d+$/.test(tp) ? Number(tp) : tp === 'true' ? true : tp === 'false' ? false : tp,
+    trustProxy: /^\d+$/.test(tp) ? Number(tp) : tp === 'true',
     sessionHours: c.SESSION_HOURS,
   };
 }

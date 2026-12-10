@@ -1,4 +1,6 @@
-# Render Blueprint: one free web service serving the API and the Angular build.
+# Alternative to Vercel: one Render web service serving the API and the
+# Angular build from the same origin. The main deployment is Vercel
+# (see vercel.json and README).
 services:
   - type: web
     name: secret-santa
@@ -11,20 +13,22 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
       - key: TRUST_PROXY
         value: "1"
       - key: MONGODB_URI
         sync: false
       - key: APP_ORIGIN
         sync: false
-      - key: ADMIN_USERNAME
+      - key: ADMIN1_USERNAME
         sync: false
-      - key: ADMIN_PASSWORD
+      - key: ADMIN1_PASSWORD
+        sync: false
+      - key: ADMIN2_USERNAME
+        sync: false
+      - key: ADMIN2_PASSWORD
+        sync: false
+      - key: SANTAKEY_PASSWORD
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: TOKEN_HMAC_KEY
-        sync: false
-      - key: TOKEN_ENC_KEY
-        sync: false

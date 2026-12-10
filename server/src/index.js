@@ -3,16 +3,13 @@
 const { loadConfig } = require('./config');
 const { connect, mongoose } = require('./db');
 const { createApp } = require('./app');
-const { seedAdmin } = require('./services/adminService');
-const { getEvent } = require('./services/eventService');
-const models = require('./models');
+const { SantaUser } = require('./models/SantaUser');
 
 async function main() {
   const config = loadConfig();
   await connect(config.mongoUri);
-  await Promise.all(Object.values(models).map((m) => m.syncIndexes()));
-  await seedAdmin(config.admin);
-  await getEvent();
+  // Creates the unique partial index on santaKey (and on email) if missing.
+  await SantaUser.syncIndexes();
 
   const app = createApp(config);
   const server = app.listen(config.port, () => {

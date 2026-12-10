@@ -1,0 +1,105 @@
+<section class="wrap">
+  <div class="hero">
+    <p class="eyebrow script">Ho ho ho!</p>
+    @if (fromLink()) {
+      <h1>A surprise is <span class="shine">waiting for you</span></h1>
+      <p class="lead">Santa left a little gift with your name on it. Let's unwrap who you'll be buying a present for!</p>
+    } @else {
+      <h1>Reveal your <span class="shine">Secret Santa</span></h1>
+      <p class="lead">Enter the secret code from your organizer to unwrap the name of the person you're buying a gift for.</p>
+    }
+  </div>
+
+  <div class="stage">
+    <app-santa class="santa" [cheer]="phase() === 'revealed'" />
+
+    <div class="card">
+      <app-holly class="holly" />
+
+      <div
+        class="gift"
+        [class.idle]="phase() === 'idle'"
+        [class.shaking]="phase() === 'loading'"
+        [class.open]="phase() === 'opening' || phase() === 'revealed'"
+        aria-hidden="true"
+      >
+        @if (phase() === 'loading') {
+          <div class="halo"></div>
+          <div class="orbit">
+            @for (o of orbit; track $index) {
+              <i [style.--a]="o.angle + 'deg'" [style.animation-delay.ms]="o.delay">✦</i>
+            }
+          </div>
+        } @else {
+          <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+        }
+        <div class="lid"><span class="bow"></span></div>
+        <div class="box"></div>
+        @if (phase() === 'opening' || phase() === 'revealed') {
+          <div class="glow"></div>
+          <div class="confetti">
+            @for (c of confetti; track $index) {
+              <i
+                [class.star]="c.star"
+                [style.--x]="c.x + 'px'"
+                [style.--y]="c.y + 'px'"
+                [style.--r]="c.r + 'deg'"
+                [style.color]="c.color"
+                [style.background]="c.star ? 'none' : c.color"
+                [style.animation-delay.ms]="c.delay"
+              >{{ c.star ? '★' : '' }}</i>
+            }
+          </div>
+        }
+      </div>
+
+      @if (phase() === 'revealed') {
+        <div class="result" role="status" aria-live="polite">
+          <p class="lead-in">You are the Secret Santa for</p>
+          <div class="tag">
+            <span class="hole"></span>
+            <span class="to script">To:</span>
+            <span class="name">{{ giftee() }}!</span>
+          </div>
+          <p class="muted hush">Shh… keep it secret, keep it merry. 🤫</p>
+          <button type="button" class="btn outline" (click)="done()">{{ fromLink() ? '🏠 Back to home' : 'Done' }}</button>
+        </div>
+      } @else if (phase() === 'loading' || phase() === 'opening') {
+        <div class="loading" role="status" aria-live="polite">
+          <p class="line">{{ phase() === 'opening' ? 'Ta-da! ✨' : line() }}</p>
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+      } @else if (fromLink()) {
+        <div class="link-error">
+          <div class="alert error" role="alert">🎄 {{ error() || 'Something went wrong. Please try again.' }}</div>
+          <div class="link-actions">
+            <button type="button" class="btn primary" (click)="reveal()">↻ Try again</button>
+            <a routerLink="/" class="btn outline">Enter my code instead</a>
+          </div>
+        </div>
+      } @else {
+        <form (ngSubmit)="reveal()" novalidate>
+          @if (error()) {
+            <div class="alert error" role="alert">🎄 {{ error() }}</div>
+          }
+          <div class="field">
+            <label for="code">Enter your secret code</label>
+            <input
+              #codeInput
+              id="code"
+              name="code"
+              type="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Paste your 24-character code"
+              maxlength="100"
+              [(ngModel)]="entered"
+            />
+          </div>
+          <button class="btn primary wide" type="submit" [disabled]="!entered.trim()">🎁&nbsp; Reveal</button>
+        </form>
+      }
+    </div>
+  </div>
+</section>

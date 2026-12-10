@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { ApiService } from './api.service';
 
-/** Only lets signed-in admins through; otherwise redirects to the login page. */
+/** UI convenience only: the admin API is protected server-side as well. */
 export const adminGuard: CanActivateFn = async () => {
   const api = inject(ApiService);
   const router = inject(Router);
@@ -10,6 +10,6 @@ export const adminGuard: CanActivateFn = async () => {
     await api.me();
     return true;
   } catch {
-    return router.createUrlTree(['/admin/login']);
+    return router.createUrlTree(['/login']);
   }
 };

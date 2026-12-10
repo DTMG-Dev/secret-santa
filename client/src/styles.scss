@@ -1,27 +1,90 @@
+@use '@angular/material' as mat;
+
 /* ---------------------------------------------------------------------------
-   Secret Santa – global theme
-   Deep pine background, cranberry + gold accents. System fonts only (CSP-friendly).
+   Secret Santa – global theme. Dark = snowy Christmas night, light = snowy
+   Christmas morning. Switched with <html data-theme="dark|light">.
+   System fonts only (CSP-friendly).
 --------------------------------------------------------------------------- */
+:root,
+[data-theme='dark'] {
+  /* scene */
+  --sky-top: #050d22;
+  --sky-mid: #0c2140;
+  --sky-bottom: #12402f;
+  --star-opacity: 1;
+  --moon: #f4e7b8;
+  --moon-glow: rgb(255 240 190 / 0.18);
+  --moon-opacity: 1;
+  --sleigh: rgb(255 238 196 / 0.9);
+  --hill-back: #c9d9e8;
+  --hill-front: #eef4fa;
+  --tree: #0f4a33;
+  --snow: rgb(255 255 255 / 0.92);
+  --snow-glow: rgb(255 255 255 / 0.7);
+
+  /* ui */
+  --surface: #fffaf2;
+  --surface-2: #fdf1df;
+  --surface-text: #2a1d17;
+  --header-bg: #4a0a16;
+  --header-text: #fff6e8;
+  --text: #fff8ec;
+  --muted: #6c5d55;
+  --muted-on-bg: #d7e3ef;
+  --line: #ecdcc6;
+  --primary: #c8102e;
+  --primary-hover: #a00c24;
+  --primary-2: #e8334f;
+  --gold: #f2c14e;
+  --gold-2: #d99a1e;
+  --pine: #1f6b45;
+  --input-bg: #ffffff;
+  --error-bg: #fde4e8;
+  --error-text: #7d1026;
+  --shadow: 0 18px 50px rgb(0 0 0 / 0.45), 0 2px 0 rgb(255 255 255 / 0.4) inset;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --sky-top: #a9d3f2;
+  --sky-mid: #d9ecf8;
+  --sky-bottom: #fbf3e6;
+  --star-opacity: 0;
+  --moon: #fff3c4;
+  --moon-glow: rgb(255 226 140 / 0.45);
+  --moon-opacity: 0.9;
+  --sleigh: #7a2a20;
+  --hill-back: #dfeaf3;
+  --hill-front: #ffffff;
+  --tree: #1d6a4f;
+  --snow: #ffffff;
+  --snow-glow: rgb(120 160 200 / 0.9);
+
+  --surface: #ffffff;
+  --surface-2: #fff6ea;
+  --surface-text: #2a1d17;
+  --header-bg: #c8102e;
+  --header-text: #fff8ef;
+  --text: #2a1d17;
+  --muted: #6c5d55;
+  --muted-on-bg: #3f5568;
+  --line: #efe2cf;
+  --primary: #c8102e;
+  --primary-hover: #a00c24;
+  --primary-2: #e8334f;
+  --gold: #e3a924;
+  --gold-2: #b97f0c;
+  --pine: #1f6b45;
+  --input-bg: #fffdf9;
+  --error-bg: #fde4e8;
+  --error-text: #7d1026;
+  --shadow: 0 18px 40px rgb(60 40 30 / 0.18);
+  color-scheme: light;
+}
+
 :root {
-  --pine-900: #071f17;
-  --pine-800: #0b2b20;
-  --pine-700: #0f3a2b;
-  --pine-600: #15503b;
-  --pine-500: #1d6a4f;
-  --cranberry: #c0213f;
-  --cranberry-dark: #9a1530;
-  --cranberry-soft: #f6d9df;
-  --gold: #e0b84f;
-  --gold-soft: #f4e3b0;
-  --snow: #fbf8f1;
-  --ink: #18241f;
-  --muted: #5d6b65;
-  --line: #e4ddcd;
-  --ok: #1f7a4d;
-  --radius: 14px;
-  --shadow: 0 10px 30px rgb(0 0 0 / 0.25);
-  --focus: 0 0 0 3px var(--pine-900), 0 0 0 6px var(--gold);
-  color-scheme: dark light;
+  --font-script: 'Segoe Script', 'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', cursive;
+  --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
 }
 
 *,
@@ -36,75 +99,78 @@ body {
   min-height: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+/* Pages fade in gently on navigation. */
+main > :not(router-outlet) {
+  animation: page-in 0.35s ease-out both;
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  color: var(--snow);
-  background:
-    radial-gradient(circle at 15% 10%, rgb(224 184 79 / 0.08), transparent 40%),
-    radial-gradient(circle at 85% 90%, rgb(192 33 63 / 0.1), transparent 45%),
-    var(--pine-800);
-  background-attachment: fixed;
+  color: var(--text);
+  background: var(--sky-mid);
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2,
-h3 {
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  line-height: 1.2;
+h2 {
+  font-family: var(--font-display);
+  line-height: 1.15;
   margin: 0 0 0.5em;
 }
 
-a {
-  color: var(--gold);
+.script {
+  font-family: var(--font-script);
+  font-weight: 700;
 }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
   border-radius: 6px;
-}
-
-.sr-only {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .skip-link {
   position: absolute;
-  left: 1rem;
+  left: 0.5rem;
   top: -3rem;
-  background: var(--gold);
-  color: var(--pine-900);
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
   z-index: 100;
+  background: var(--gold);
+  color: #2a1d17;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  font-weight: 600;
   &:focus {
-    top: 1rem;
+    top: 0.5rem;
   }
 }
 
-/* ---- Cards ------------------------------------------------------------ */
+/* ---- Cards: candy-cane top edge, warm paper ------------------------------ */
 .card {
-  background: var(--snow);
-  color: var(--ink);
-  border-radius: var(--radius);
+  position: relative;
+  background:
+    radial-gradient(circle at 100% 0%, var(--surface-2), transparent 55%),
+    var(--surface);
+  color: var(--surface-text);
+  border-radius: 20px;
   box-shadow: var(--shadow);
-  padding: 1.5rem;
-  border-top: 4px solid var(--gold);
-
-  h2,
-  h3 {
-    color: var(--pine-700);
+  padding: clamp(1.4rem, 4vw, 2.2rem);
+  padding-top: calc(clamp(1.4rem, 4vw, 2.2rem) + 6px);
+  overflow: hidden;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 10px;
+    background: repeating-linear-gradient(-45deg, var(--primary) 0 12px, #fff 12px 24px);
   }
 }
 
@@ -112,265 +178,126 @@ a {
   color: var(--muted);
 }
 
-/* ---- Buttons ---------------------------------------------------------- */
+/* ---- Buttons ------------------------------------------------------------- */
 .btn {
-  --bg: var(--pine-600);
-  --fg: #fff;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0.55rem 1.1rem;
-  border: 2px solid transparent;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem;
   border-radius: 999px;
-  background: var(--bg);
-  color: var(--fg);
+  border: 2px solid transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.12s ease, background 0.15s ease;
-
-  &:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
+  overflow: hidden;
+  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   &:active:not(:disabled) {
-    transform: translateY(1px);
+    transform: translateY(1px) scale(0.99);
   }
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &.primary {
-    --bg: var(--cranberry);
+    background: linear-gradient(180deg, var(--primary-2), var(--primary) 55%, var(--primary-hover));
+    color: #fff;
+    box-shadow: 0 6px 16px rgb(200 16 46 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform 0.6s ease;
+    }
+    &:hover:not(:disabled) {
+      box-shadow: 0 8px 22px rgb(200 16 46 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.35);
+      &::after {
+        transform: translateX(120%);
+      }
+    }
   }
   &.gold {
-    --bg: var(--gold);
-    --fg: var(--pine-900);
+    background: linear-gradient(180deg, #ffe08a, var(--gold) 55%, var(--gold-2));
+    color: #3a2410;
+    box-shadow: 0 6px 16px rgb(217 154 30 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.5);
   }
   &.ghost {
-    --bg: transparent;
-    --fg: var(--pine-700);
-    border-color: var(--line);
+    background: rgb(255 255 255 / 0.08);
+    color: var(--header-text);
+    border-color: rgb(255 255 255 / 0.45);
+    &:hover {
+      border-color: var(--gold);
+      background: rgb(255 255 255 / 0.16);
+    }
   }
-  &.danger {
-    --bg: transparent;
-    --fg: var(--cranberry-dark);
-    border-color: var(--cranberry-soft);
+  &.outline {
+    background: transparent;
+    color: var(--surface-text);
+    border-color: var(--line);
+    &:hover {
+      border-color: var(--primary);
+    }
   }
   &.small {
-    min-height: 36px;
-    padding: 0.3rem 0.8rem;
+    min-height: 2.1rem;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.88rem;
+  }
+}
+
+/* ---- Forms --------------------------------------------------------------- */
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  label {
+    font-weight: 700;
     font-size: 0.9rem;
   }
 }
 
-/* ---- Forms ------------------------------------------------------------ */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 1rem;
-
-  label {
-    font-weight: 600;
-    font-size: 0.92rem;
-    color: var(--pine-700);
-  }
-  .hint {
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-}
-
-input[type='text'],
-input[type='email'],
-input[type='password'],
-input[type='date'],
-input[type='search'],
-select,
-textarea {
+input[type='text']:not(.mat-mdc-input-element),
+input[type='email']:not(.mat-mdc-input-element),
+input[type='password']:not(.mat-mdc-input-element),
+select {
+  width: 100%;
   font: inherit;
-  color: var(--ink);
-  background: #fff;
+  padding: 0.75rem 0.95rem;
   border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 0.55rem 0.75rem;
-  min-height: 44px;
-  width: 100%;
-
-  &:focus-visible {
-    border-color: var(--pine-500);
-    box-shadow: 0 0 0 3px rgb(224 184 79 / 0.6);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: var(--surface-text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  &::placeholder {
+    color: #b3a497;
+  }
+  &:focus {
+    border-color: var(--pine);
+    outline: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 45%, transparent);
   }
 }
 
-textarea {
-  min-height: 8rem;
-  resize: vertical;
-}
-
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  cursor: pointer;
-  margin-bottom: 0.75rem;
-
-  input {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.15rem;
-    accent-color: var(--cranberry);
-    flex: none;
-  }
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-  > .field {
-    flex: 1 1 12rem;
-  }
-}
-
-/* ---- Tables ----------------------------------------------------------- */
-.table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-table.data {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-
-  th,
-  td {
-    text-align: left;
-    padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: middle;
-  }
-  th {
-    background: #f3eee2;
-    color: var(--pine-700);
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    position: sticky;
-    top: 0;
-  }
-  tbody tr:hover {
-    background: #faf6ec;
-  }
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-  .actions {
-    white-space: nowrap;
-    text-align: right;
-  }
-}
-
-.link-cell {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ---- Alerts & badges -------------------------------------------------- */
 .alert {
-  border-radius: 10px;
-  padding: 0.75rem 1rem;
-  margin: 0 0 1rem;
-  border-left: 5px solid var(--gold);
-  background: #fdf6e1;
-  color: var(--ink);
-
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
   &.error {
-    border-color: var(--cranberry);
-    background: var(--cranberry-soft);
+    background: var(--error-bg);
+    color: var(--error-text);
+    border-left: 5px solid var(--primary);
   }
-  &.success {
-    border-color: var(--ok);
-    background: #e3f3ea;
-  }
-  ul {
-    margin: 0.4rem 0 0;
-    padding-left: 1.2rem;
-  }
-}
-
-.badge {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: #ece6d6;
-  color: var(--pine-700);
-
   &.ok {
-    background: #d8efe2;
-    color: var(--ok);
-  }
-  &.warn {
-    background: var(--gold-soft);
-    color: #6b5310;
-  }
-  &.red {
-    background: var(--cranberry-soft);
-    color: var(--cranberry-dark);
-  }
-}
-
-/* ---- Toast ------------------------------------------------------------ */
-.toast-host {
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: min(92vw, 26rem);
-}
-.toast {
-  background: var(--pine-900);
-  color: var(--snow);
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-  padding: 0.7rem 1rem;
-  box-shadow: var(--shadow);
-  &.error {
-    border-color: var(--cranberry);
-  }
-}
-
-/* ---- Dialog ----------------------------------------------------------- */
-dialog.modal {
-  border: none;
-  border-radius: var(--radius);
-  padding: 1.5rem;
-  max-width: min(92vw, 30rem);
-  background: var(--snow);
-  color: var(--ink);
-  box-shadow: var(--shadow);
-  border-top: 4px solid var(--cranberry);
-  &::backdrop {
-    background: rgb(7 31 23 / 0.7);
-  }
-  h2 {
-    color: var(--pine-700);
+    background: #e3f5ea;
+    color: #145a37;
+    border-left: 5px solid var(--pine);
   }
 }
 
@@ -378,9 +305,48 @@ dialog.modal {
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+
+/* ---- Angular Material ------------------------------------------------------
+   Cards and dialogs are cream "paper" in both day and night themes, so Material
+   always uses its light scheme, tinted with Christmas red + pine green. */
+html {
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$red-palette,
+        tertiary: mat.$green-palette,
+      ),
+      typography: (
+        plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+        brand-family: var(--font-display),
+      ),
+      density: 0,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--surface),
+      container-shape: 18px,
+      subhead-font: var(--font-display),
+      subhead-color: var(--surface-text),
+      supporting-text-color: var(--surface-text),
+    )
+  );
+}
+.santa-dialog .mat-mdc-dialog-surface {
+  border-top: 6px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #c8102e 0 14px, #fff 14px 28px) 6;
+}
+.cdk-overlay-dark-backdrop {
+  background: rgb(8 6 18 / 0.62);
+}
+.santa-dialog .mat-mdc-form-field {
+  width: 100%;
 }

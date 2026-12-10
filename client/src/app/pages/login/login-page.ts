@@ -1,22 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { ApiService, describeError } from '../../core/api.service';
-import { mockLoginHint } from '../../core/mock';
+import { Router, RouterLink } from '@angular/router';
+import { ApiService, errorMessage } from '../../core/api.service';
+import { Santa } from '../../decor/santa';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule],
+  imports: [FormsModule, Santa, RouterLink],
   template: `
-    <main id="main" tabindex="-1" class="center">
-      <form class="card" (ngSubmit)="submit()" #f="ngForm" novalidate>
-        <div class="emoji" aria-hidden="true">🎅</div>
-        <h1>Organizer sign-in</h1>
+    <section class="center">
+      <form class="card" (ngSubmit)="submit()" novalidate>
+        <app-santa class="santa" />
+        <h1>Santa's workshop</h1>
+        <p class="sub muted">Elves only! Sign in to manage the nice list.</p>
         @if (error()) {
           <div class="alert error" role="alert">{{ error() }}</div>
-        }
-        @if (hint) {
-          <div class="alert">{{ hint }}</div>
         }
         <div class="field">
           <label for="username">Username</label>
@@ -26,30 +24,43 @@ import { mockLoginHint } from '../../core/mock';
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required [(ngModel)]="password" />
         </div>
-        <button class="btn primary wide" type="submit" [disabled]="busy() || !username || !password">
+        <button class="btn primary wide" type="submit" [disabled]="busy() || !username.trim() || !password">
           {{ busy() ? 'Signing in…' : 'Sign in' }}
         </button>
+        <a routerLink="/" class="back">← Back to home</a>
       </form>
-    </main>
+    </section>
   `,
   styles: `
-    .center { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; outline: none; }
-    .card { width: min(100%, 24rem); }
-    h1 { text-align: center; }
-    .emoji { font-size: 2.6rem; text-align: center; }
-    .wide { width: 100%; margin-top: 0.5rem; }
+    .center { display: grid; place-items: center; padding: clamp(1.5rem, 6vw, 4rem) 1rem 4rem; }
+    .card { width: min(100%, 25rem); }
+    h1 { text-align: center; margin-bottom: 0.2rem; }
+    .sub { text-align: center; margin: 0 0 1.25rem; }
+    .santa { width: 7.5rem; margin: -0.25rem auto 0.5rem; }
+    .wide { width: 100%; margin-top: 0.5rem; min-height: 3rem; }
+    .back {
+      display: block;
+      width: fit-content;
+      margin: 1rem auto 0;
+      padding: 0.25rem 0.5rem;
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+    .back:hover { text-decoration: underline; }
   `,
 })
 export class LoginPage {
   private api = inject(ApiService);
   private router = inject(Router);
-  protected hint = mockLoginHint;
   protected username = '';
   protected password = '';
   protected busy = signal(false);
   protected error = signal('');
 
   async submit() {
+    if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -57,7 +68,7 @@ export class LoginPage {
       this.password = '';
       await this.router.navigateByUrl('/admin');
     } catch (e) {
-      this.error.set(describeError(e).message);
+      this.error.set(errorMessage(e));
     } finally {
       this.busy.set(false);
     }
