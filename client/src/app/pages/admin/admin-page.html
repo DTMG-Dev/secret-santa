@@ -33,22 +33,40 @@
 
   <div class="card list">
     <div class="list-head">
-      <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
+      <h2><app-holly /> Registered people</h2>
       <div class="list-tools">
-        <button type="button" class="btn small danger" (click)="deleteAll()" [disabled]="users().length === 0" title="Remove everyone from the list">
-          🗑 Delete all users
+        <button mat-stroked-button type="button" (click)="refresh()" [disabled]="refreshing()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>
+          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
         </button>
-        <button type="button" class="btn small danger" (click)="resetAll()" [disabled]="revealedCount() === 0" title="Remove every santaKey">
-          ♻️ Reset all santaKeys
+        <button mat-stroked-button type="button" class="danger-btn" [matMenuTriggerFor]="bulk" aria-label="Bulk actions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" class="fill" /><circle cx="12" cy="12" r="1.6" class="fill" /><circle cx="12" cy="19" r="1.6" class="fill" /></svg>
+          Bulk actions
         </button>
-        <button type="button" class="btn outline small" (click)="refresh()" [disabled]="refreshing()">
-          {{ refreshing() ? 'Refreshing…' : '↻ Refresh' }}
-        </button>
+        <mat-menu #bulk="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="resetAll()" [disabled]="revealedCount() === 0">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg><span>Reset all santaKeys</span>
+          </button>
+          <button mat-menu-item type="button" class="danger-item" (click)="deleteAll()" [disabled]="users().length === 0">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg><span>Delete all users</span>
+          </button>
+        </mat-menu>
       </div>
     </div>
-    <p class="muted hint">
-      Share each person's code or personal link privately with them. {{ revealedCount() }} of {{ users().length }} have revealed.
-    </p>
+
+    <div class="stats">
+      <mat-chip-set aria-label="List summary">
+        <mat-chip class="stat" disableRipple>👥 {{ users().length }} people</mat-chip>
+        <mat-chip class="stat ok" disableRipple>🎁 {{ revealedCount() }} revealed</mat-chip>
+        <mat-chip class="stat wait" disableRipple>⏳ {{ users().length - revealedCount() }} waiting</mat-chip>
+      </mat-chip-set>
+      <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+        <span matPrefix class="search-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg></span>
+        <mat-label>Search name or email</mat-label>
+        <input matInput type="search" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      </mat-form-field>
+    </div>
+    <p class="muted hint">Share each person's code or personal link privately with them.</p>
 
     @if (notice(); as n) {
       <div class="alert" [class.ok]="n.kind === 'ok'" [class.error]="n.kind === 'error'" role="status">
@@ -61,123 +79,112 @@
       <div class="alert error" role="alert">{{ listError() }}</div>
     }
 
-    @if (loading()) {
-      <p class="muted">Loading…</p>
-    } @else if (users().length === 0) {
-      <p class="muted">☃️ Nobody on the list yet. Add the first person above.</p>
-    } @else {
+    @if (loading() || refreshing()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the list" />
+    }
+
+    @if (!loading() && users().length === 0) {
+      <p class="muted empty">☃️ Nobody on the list yet. Add the first person above.</p>
+    } @else if (!loading() && filtered().length === 0) {
+      <p class="muted empty">Nobody matches “{{ query() }}”.</p>
+    } @else if (!loading()) {
       <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Secret code &amp; personal link</th>
-              <th scope="col">Gifting to (santaKey)</th>
-              <th scope="col" class="actions-col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (u of users(); track u.id) {
-              <tr>
-                <td data-label="Name">{{ u.name }}</td>
-                <td data-label="Email" class="email">{{ u.email }}</td>
-                <td data-label="Secret code">
-                  <span class="code-cell">
-                    <code [class.masked-code]="!codesShown().has(u.id)">{{ codesShown().has(u.id) ? u.id : '••••••••••••••••••••••••' }}</code>
-                    <button
-                      type="button"
-                      class="eye"
-                      (click)="toggleCode(u.id)"
-                      [attr.aria-pressed]="codesShown().has(u.id)"
-                      [attr.aria-label]="(codesShown().has(u.id) ? 'Hide' : 'Show') + ' secret code and link for ' + u.name"
-                      [attr.title]="codesShown().has(u.id) ? 'Hide' : 'Show'"
-                    >
-                      @if (codesShown().has(u.id)) {
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.3 6.3C4.3 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1" /></svg>
-                      } @else {
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
-                      }
-                    </button>
-                    <button
-                      type="button"
-                      class="btn small copy"
-                      [class.done]="copied() === u.id"
-                      (click)="copy(u.id, u.id)"
-                      [attr.aria-label]="'Copy secret code for ' + u.name"
-                    >
-                      {{ copied() === u.id ? 'Copied ✓' : 'Copy code' }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn small copy"
-                      [class.done]="copied() === 'link:' + u.id"
-                      (click)="copy(linkFor(u.id), 'link:' + u.id)"
-                      [attr.aria-label]="'Copy personal link for ' + u.name"
-                    >
-                      {{ copied() === 'link:' + u.id ? 'Copied ✓' : '🔗 Copy link' }}
-                    </button>
-                    <a
-                      class="btn small copy"
-                      [href]="linkFor(u.id)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      (click)="confirmOpen($event, u)"
-                      [attr.aria-label]="'Open personal link for ' + u.name + ' in a new tab'"
-                    >↗ Open link</a>
-                  </span>
-                  <!-- Plain text; "Open link" asks first, since opening it reveals for this person. -->
-                  <span class="link-text">{{ codesShown().has(u.id) ? linkFor(u.id) : linkFor('••••••••') }}</span>
-                </td>
-                <td data-label="Gifting to">
-                  @if (u.santaKey) {
-                    <span class="gift-cell">
-                      <span class="gift-text">
-                        @if (shown().has(u.id)) {
-                          <span class="giftee">🎁 {{ u.gifteeName ?? 'Unknown person' }}</span>
-                          <code class="key">{{ u.santaKey }}</code>
-                        } @else {
-                          <span class="masked" aria-label="Hidden">****</span>
-                        }
-                      </span>
-                      <button
-                        type="button"
-                        class="eye"
-                        (click)="toggleShown(u.id)"
-                        [attr.aria-pressed]="shown().has(u.id)"
-                        [attr.aria-label]="(shown().has(u.id) ? 'Hide' : 'Show') + ' who ' + u.name + ' is gifting'"
-                        [attr.title]="shown().has(u.id) ? 'Hide' : 'Show'"
-                      >
-                        @if (shown().has(u.id)) {
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.3 6.3C4.3 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1" /></svg>
-                        } @else {
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
-                        }
-                      </button>
-                    </span>
+        <table mat-table [dataSource]="filtered()" class="people" [trackBy]="trackById">
+          <ng-container matColumnDef="person">
+            <th mat-header-cell *matHeaderCellDef>Person</th>
+            <td mat-cell *matCellDef="let u" data-label="Person">
+              <div class="person">
+                <span class="avatar" aria-hidden="true">{{ initials(u.name) }}</span>
+                <span class="who">
+                  <span class="person-name">{{ u.name }}</span>
+                  <span class="person-email">{{ u.email }}</span>
+                </span>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>Secret code &amp; personal link</th>
+            <td mat-cell *matCellDef="let u" data-label="Secret code">
+              <div class="code-row">
+                <code [class.masked-code]="!codesShown().has(u.id)">{{ codesShown().has(u.id) ? u.id : '••••••••••••••••••••••••' }}</code>
+                <span class="icon-group">
+                  <button mat-icon-button type="button" (click)="toggleCode(u.id)" [attr.aria-pressed]="codesShown().has(u.id)"
+                    [matTooltip]="codesShown().has(u.id) ? 'Hide code' : 'Show code'"
+                    [attr.aria-label]="(codesShown().has(u.id) ? 'Hide' : 'Show') + ' secret code and link for ' + u.name">
+                    @if (codesShown().has(u.id)) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.3 6.3C4.3 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1" /></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12Z" /><circle cx="12" cy="12" r="3" /></svg> }
+                  </button>
+                  <button mat-icon-button type="button" [class.done]="copied() === u.id" (click)="copy(u.id, u.id)"
+                    [matTooltip]="copied() === u.id ? 'Copied!' : 'Copy code'" [attr.aria-label]="'Copy secret code for ' + u.name">
+                    @if (copied() === u.id) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg> }
+                  </button>
+                  <button mat-icon-button type="button" [class.done]="copied() === 'link:' + u.id" (click)="copy(linkFor(u.id), 'link:' + u.id)"
+                    [matTooltip]="copied() === 'link:' + u.id ? 'Copied!' : 'Copy link'" [attr.aria-label]="'Copy personal link for ' + u.name">
+                    @if (copied() === 'link:' + u.id) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg> }
+                  </button>
+                  <a mat-icon-button [href]="linkFor(u.id)" target="_blank" rel="noopener noreferrer" (click)="confirmOpen($event, u)"
+                    matTooltip="Open link in a new tab" [attr.aria-label]="'Open personal link for ' + u.name + ' in a new tab'">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></svg>
+                  </a>
+                </span>
+              </div>
+              <!-- Plain text; "Open link" asks first, since opening it reveals for this person. -->
+              <span class="link-text">{{ codesShown().has(u.id) ? linkFor(u.id) : linkFor('••••••••') }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="gifting">
+            <th mat-header-cell *matHeaderCellDef>Gifting to (santaKey)</th>
+            <td mat-cell *matCellDef="let u" data-label="Gifting to">
+              <div class="gift-row">
+                @if (u.santaKey) {
+                  @if (shown().has(u.id)) {
+                    <span class="status revealed">🎁 {{ u.gifteeName ?? 'Unknown person' }}</span>
                   } @else {
-                    <span class="pending">Not revealed yet</span>
+                    <span class="status revealed" aria-label="Revealed, giftee hidden">🎁 ••••••</span>
                   }
-                  <button type="button" class="btn small outline change" (click)="changeKey(u)" [attr.aria-label]="'Change who ' + u.name + ' is gifting'">🔁 Change</button>
-                </td>
-                <td data-label="Actions" class="actions">
-                  <span class="act-row">
-                    <a class="btn small gold" [href]="mailtoFor(u)" [attr.aria-label]="'Email ' + u.name + ' their link and code'" title="Opens your default mail app with the message ready to send">✉️ Email</a>
-                    <a class="btn small gmail" [href]="gmailFor(u)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Email ' + u.name + ' with Gmail (opens a new tab)'" title="Opens Gmail in a new tab with the message ready to send">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M2 6.5V18a1.5 1.5 0 0 0 1.5 1.5H6V10l-4-3.5Z"/><path fill="#34a853" d="M18 19.5h2.5A1.5 1.5 0 0 0 22 18V6.5L18 10v9.5Z"/><path fill="#fbbc04" d="M18 5.5V10l4-3.5V6a1.5 1.5 0 0 0-2.4-1.2L18 5.5Z"/><path fill="#ea4335" d="M6 10V5.5l6 4.5 6-4.5V10l-6 4.5L6 10Z"/><path fill="#c5221f" d="M2 6v.5L6 10V5.5L4.4 4.8A1.5 1.5 0 0 0 2 6Z"/></svg>
-                      Gmail
-                    </a>
-                  </span>
-                  <span class="act-row">
-                    <button type="button" class="btn small outline" (click)="edit(u)" [attr.aria-label]="'Edit ' + u.name">✏️ Edit</button>
-                    <button type="button" class="btn small danger" (click)="remove(u)" [attr.aria-label]="'Delete ' + u.name">🗑 Delete</button>
-                  </span>
-                </td>
-              </tr>
-            }
-          </tbody>
+                  <button mat-icon-button type="button" (click)="toggleShown(u.id)" [attr.aria-pressed]="shown().has(u.id)"
+                    [matTooltip]="shown().has(u.id) ? 'Hide giftee' : 'Show giftee'"
+                    [attr.aria-label]="(shown().has(u.id) ? 'Hide' : 'Show') + ' who ' + u.name + ' is gifting'">
+                    @if (shown().has(u.id)) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.3 6.3C4.3 7.6 2.7 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1" /></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12Z" /><circle cx="12" cy="12" r="3" /></svg> }
+                  </button>
+                } @else {
+                  <span class="status pending">Not revealed yet</span>
+                }
+                <button mat-icon-button type="button" (click)="changeKey(u)" matTooltip="Change santaKey"
+                  [attr.aria-label]="'Change who ' + u.name + ' is gifting'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg></button>
+              </div>
+              @if (u.santaKey && shown().has(u.id)) {
+                <code class="key">{{ u.santaKey }}</code>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="actions-col">Actions</th>
+            <td mat-cell *matCellDef="let u" data-label="Actions" class="actions">
+              <span class="icon-group">
+                <a mat-icon-button class="mail" [href]="mailtoFor(u)" matTooltip="Email (your mail app)"
+                  [attr.aria-label]="'Email ' + u.name + ' their link and code'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5 12 13l8.5-6.5" /></svg></a>
+                <a mat-icon-button [href]="gmailFor(u)" target="_blank" rel="noopener noreferrer" matTooltip="Email with Gmail"
+                  [attr.aria-label]="'Email ' + u.name + ' with Gmail (opens a new tab)'"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M2 6.5V18a1.5 1.5 0 0 0 1.5 1.5H6V10l-4-3.5Z"/><path fill="#34a853" d="M18 19.5h2.5A1.5 1.5 0 0 0 22 18V6.5L18 10v9.5Z"/><path fill="#fbbc04" d="M18 5.5V10l4-3.5V6a1.5 1.5 0 0 0-2.4-1.2L18 5.5Z"/><path fill="#ea4335" d="M6 10V5.5l6 4.5 6-4.5V10l-6 4.5L6 10Z"/><path fill="#c5221f" d="M2 6v.5L6 10V5.5L4.4 4.8A1.5 1.5 0 0 0 2 6Z"/></svg></a>
+                <button mat-icon-button type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ u: u }"
+                  matTooltip="More" [attr.aria-label]="'More actions for ' + u.name"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" class="fill" /><circle cx="12" cy="12" r="1.6" class="fill" /><circle cx="12" cy="19" r="1.6" class="fill" /></svg></button>
+              </span>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+          <tr mat-row *matRowDef="let u; columns: columns" [class.is-revealed]="!!u.santaKey"></tr>
         </table>
       </div>
+      <mat-menu #rowMenu="matMenu" xPosition="before">
+        <ng-template matMenuContent let-u="u">
+          <button mat-menu-item type="button" (click)="edit(u)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="M13.5 6.5l4 4" /></svg><span>Edit {{ u.name }}</span></button>
+          <button mat-menu-item type="button" (click)="changeKey(u)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg><span>Change santaKey</span></button>
+          <button mat-menu-item type="button" class="danger-item" (click)="remove(u)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg><span>Delete</span></button>
+        </ng-template>
+      </mat-menu>
     }
   </div>
 

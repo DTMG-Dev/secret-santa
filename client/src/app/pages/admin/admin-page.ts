@@ -9,6 +9,11 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { EditUserDialog } from './dialogs/edit-user-dialog';
 import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
 import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
@@ -20,7 +25,18 @@ const LINE_BREAK = String.fromCharCode(13, 10);
 
 @Component({
   selector: 'app-admin-page',
-  imports: [FormsModule, Holly, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [
+    FormsModule,
+    Holly,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatTableModule,
+    MatTooltipModule,
+    MatMenuModule,
+    MatChipsModule,
+    MatProgressBarModule,
+  ],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -41,6 +57,19 @@ export class AdminPage implements OnInit {
   protected refreshing = signal(false);
   /** Rows whose giftee the admin chose to show; everything else stays masked. */
   protected shown = signal<ReadonlySet<string>>(new Set());
+  protected readonly columns = ['person', 'code', 'gifting', 'actions'];
+  protected query = signal('');
+  protected filtered = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const all = this.users();
+    return q ? all.filter((u) => u.name.toLowerCase().includes(q) || u.email.includes(q)) : all;
+  });
+  protected trackById = (_: number, u: SantaUser) => u.id;
+  protected initials(name: string) {
+    const parts = name.trim().split(/\s+/);
+    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+
   /** Rows whose secret code and link are shown; masked by default (screen sharing). */
   protected codesShown = signal<ReadonlySet<string>>(new Set());
   protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
