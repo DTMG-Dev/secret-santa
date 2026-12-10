@@ -6,6 +6,9 @@ export interface SantaUser {
   id: string;
   name: string;
   email: string;
+  /** _id of the person they gift; null until they reveal. Admin-only. */
+  santaKey: string | null;
+  gifteeName: string | null;
 }
 
 /** Thin typed wrapper over the REST API. The session cookie is sent automatically (same origin). */

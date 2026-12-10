@@ -31,8 +31,15 @@
   </form>
 
   <div class="card list">
-    <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
-    <p class="muted hint">Share each secret code privately with that person.</p>
+    <div class="list-head">
+      <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
+      <button type="button" class="btn outline small" (click)="refresh()" [disabled]="refreshing()">
+        {{ refreshing() ? 'Refreshing…' : '↻ Refresh' }}
+      </button>
+    </div>
+    <p class="muted hint">
+      Share each secret code privately with that person. {{ revealedCount() }} of {{ users().length }} have revealed.
+    </p>
 
     @if (listError()) {
       <div class="alert error" role="alert">{{ listError() }}</div>
@@ -50,6 +57,7 @@
               <th scope="col">Name</th>
               <th scope="col">Email</th>
               <th scope="col">Secret code</th>
+              <th scope="col">Gifting to (santaKey)</th>
             </tr>
           </thead>
           <tbody>
@@ -70,6 +78,14 @@
                       {{ copied() === u.id ? 'Copied ✓' : 'Copy' }}
                     </button>
                   </span>
+                </td>
+                <td data-label="Gifting to">
+                  @if (u.santaKey) {
+                    <span class="giftee">🎁 {{ u.gifteeName ?? 'Unknown person' }}</span>
+                    <code class="key">{{ u.santaKey }}</code>
+                  } @else {
+                    <span class="pending">Not revealed yet</span>
+                  }
                 </td>
               </tr>
             }

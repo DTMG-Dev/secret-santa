@@ -125,13 +125,22 @@ describe('two admins', () => {
 });
 
 describe('admin users', () => {
-  test('lists users with their secret codes, never santaKey', async () => {
+  test('lists users with secret codes, santaKey and giftee name', async () => {
     const cookie = await login();
-    const id = randomObjectId();
-    jest.spyOn(SantaUser, 'find').mockReturnValue(q([{ _id: id, name: 'Alice', email: 'a@x.io', santaKey: randomObjectId() }]));
+    const a = randomObjectId();
+    const b = randomObjectId();
+    jest.spyOn(SantaUser, 'find').mockReturnValue(
+      q([
+        { _id: a, name: 'Alice', email: 'a@x.io', santaKey: b },
+        { _id: b, name: 'Bob', email: 'b@x.io' },
+      ])
+    );
     const res = await request(app).get('/api/admin/users').set('Cookie', cookie);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([{ id: String(id), name: 'Alice', email: 'a@x.io' }]);
+    expect(res.body).toEqual([
+      { id: String(a), name: 'Alice', email: 'a@x.io', santaKey: String(b), gifteeName: 'Bob' },
+      { id: String(b), name: 'Bob', email: 'b@x.io', santaKey: null, gifteeName: null },
+    ]);
   });
 
   test('adds a user', async () => {

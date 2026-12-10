@@ -67,9 +67,22 @@ function apiRoutes(config) {
   const admin = express.Router();
   admin.use(requireAdmin(config));
 
+  // Admins see who gifts whom; the public reveal API never exposes this.
   admin.get('/users', async (req, res) => {
-    const users = await SantaUser.find({}, { name: 1, email: 1 }).sort({ name: 1 }).lean();
-    res.json(users.map((u) => ({ id: String(u._id), name: u.name, email: u.email })));
+    const users = await SantaUser.find({}, { name: 1, email: 1, santaKey: 1 }).sort({ name: 1 }).lean();
+    const nameById = new Map(users.map((u) => [String(u._id), u.name]));
+    res.json(
+      users.map((u) => {
+        const santaKey = u.santaKey ? String(u.santaKey) : null;
+        return {
+          id: String(u._id),
+          name: u.name,
+          email: u.email,
+          santaKey,
+          gifteeName: santaKey ? (nameById.get(santaKey) ?? null) : null,
+        };
+      })
+    );
   });
 
   admin.post('/users', async (req, res) => {

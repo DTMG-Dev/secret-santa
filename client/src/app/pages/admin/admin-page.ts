@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -25,6 +25,8 @@ export class AdminPage implements OnInit {
   protected loading = signal(true);
   protected listError = signal('');
   protected copied = signal<string | null>(null);
+  protected refreshing = signal(false);
+  protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
   private copyTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
@@ -39,6 +41,15 @@ export class AdminPage implements OnInit {
       if (!(await this.handleAuth(e))) this.listError.set(errorMessage(e));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async refresh() {
+    this.refreshing.set(true);
+    try {
+      await this.load();
+    } finally {
+      this.refreshing.set(false);
     }
   }
 
