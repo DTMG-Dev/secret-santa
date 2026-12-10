@@ -104,6 +104,9 @@ JavaScript POST, so chat-app link previews do not trigger an assignment.
   organizer" message, and nobody else's match is touched. Register everyone before sharing codes.
 
 **Admin changes (Angular Material dialogs)**
+* *✉️ Email*: opens the admin's own mail app (a `mailto:` link) with a ready-made message to that
+  person containing their personal link and secret code. The admin reviews and sends it; the server sends
+  nothing and needs no mail configuration.
 * *Edit*: name and email (email stays unique).
 * *Delete*: shows a warning first. Refused while someone is buying for that person, so nobody's
   santaKey is cleared as a side effect: change that person's giftee first.

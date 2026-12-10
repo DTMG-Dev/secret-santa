@@ -205,6 +205,9 @@ code {
   .btn + .btn {
     margin-left: 0.35rem;
   }
+  a.btn {
+    text-decoration: none;
+  }
 }
 .btn.danger {
   background: transparent;

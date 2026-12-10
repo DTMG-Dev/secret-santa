@@ -14,6 +14,9 @@ import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
 import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
 import { ResetKeysData, ResetKeysDialog } from './dialogs/reset-keys-dialog';
 
+/** Email bodies use CRLF line breaks, as mailto: (RFC 6068) expects. */
+const LINE_BREAK = String.fromCharCode(13, 10);
+
 @Component({
   selector: 'app-admin-page',
   imports: [FormsModule, Holly, MatFormFieldModule, MatInputModule, MatButtonModule],
@@ -129,6 +132,31 @@ export class AdminPage implements OnInit {
 
   changeKey(u: SantaUser) {
     this.openDialog(SantaKeyDialog, { user: u, users: this.users() } satisfies SantaKeyData);
+  }
+
+  /**
+   * mailto: link that opens the admin's own mail app with a ready-made
+   * invitation (personal link + secret code). Nothing is sent by the server.
+   */
+  mailtoFor(u: SantaUser) {
+    const first = u.name.trim().split(/\s+/)[0];
+    const body = [
+      `Hi ${first},`,
+      '',
+      "You're part of our Secret Santa this year! 🎅🎁",
+      '',
+      "Open your personal link to find out who you'll be buying a gift for:",
+      this.linkFor(u.id),
+      '',
+      `Or go to ${location.origin} and enter your secret code:`,
+      u.id,
+      '',
+      'Please keep your link, your code and your giftee a secret. 🤫',
+      '',
+      'Happy holidays!',
+    ].join(LINE_BREAK);
+    const subject = '🎅 Your Secret Santa link';
+    return `mailto:${encodeURIComponent(u.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   /** Personal link that opens the gift automatically. */
