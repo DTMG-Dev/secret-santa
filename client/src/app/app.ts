@@ -54,7 +54,6 @@ function daysUntilChristmas(now = new Date()): number {
       <router-outlet />
     </main>
 
-    <footer>Made with ❤️ at the North Pole</footer>
   `,
   styles: `
     :host {
@@ -73,7 +72,6 @@ function daysUntilChristmas(now = new Date()): number {
       gap: 0.75rem;
       padding: 0.65rem clamp(0.9rem, 4vw, 2rem);
       background: var(--header-bg);
-      backdrop-filter: blur(10px);
       color: var(--header-text);
       box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
     }
@@ -134,17 +132,9 @@ function daysUntilChristmas(now = new Date()): number {
       position: relative;
       z-index: 1;
       flex: 1;
+      display: flex;
+      flex-direction: column;
       outline: none;
-      padding-top: 0.5rem;
-    }
-    footer {
-      position: relative;
-      z-index: 1;
-      text-align: center;
-      font-size: 0.85rem;
-      color: #2d4a63;
-      padding: 1.5rem 1rem 1rem;
-      font-weight: 600;
     }
     @media (max-width: 640px) {
       .countdown { display: none; }

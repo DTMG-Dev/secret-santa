@@ -2,7 +2,7 @@
 
 A minimal Secret Santa web app (MongoDB, Express, Angular, Node.js).
 
-* **Admin** signs in, registers people (name + email) and privately shares each person's **secret code**.
+* **Admins** (up to two) sign in, register people (name + email) and privately shares each person's **secret code**.
 * **Everyone else** opens the main page, enters their secret code and sees who they buy a gift for.
   Giftees are assigned at random on the first reveal and never change on later reveals.
 
@@ -33,7 +33,7 @@ npm run dev:server                     # API on http://localhost:3000
 npm run dev:client                     # UI on http://localhost:4200 (proxies /api)
 ```
 
-Open http://localhost:4200, click **Admin**, sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+Open http://localhost:4200, click **Admin**, sign in with `ADMIN1_USERNAME` / `ADMIN1_PASSWORD` (or admin 2's).
 
 Production-style (one process, one origin):
 
@@ -55,8 +55,10 @@ The real-database tests create a throwaway `secret-santa-test-xxxx` database and
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `MONGODB_URI` | yes | MongoDB connection string. Put the database name in the path, e.g. `...mongodb.net/secret-santa?...` (otherwise MongoDB uses `test`). |
-| `ADMIN_USERNAME` | yes | Admin login username. |
-| `ADMIN_PASSWORD` | yes | Admin login password, at least 12 characters. Changing it signs the admin out everywhere. |
+| `ADMIN1_USERNAME` | yes | First admin's username. |
+| `ADMIN1_PASSWORD` | yes | First admin's password, at least 12 characters. Changing it signs that admin out everywhere. |
+| `ADMIN2_USERNAME` | no | Second admin's username (must differ from admin 1). Set both admin 2 values or leave both empty. |
+| `ADMIN2_PASSWORD` | no | Second admin's password, at least 12 characters. |
 | `JWT_SECRET` | yes | 32+ random characters that sign the admin session cookie (`npm run gen-secret --prefix server`). |
 | `APP_ORIGIN` | yes | URL the UI is served from, no trailing slash. `http://localhost:4200` for local dev, `https://<service>.onrender.com` on Render. Used for the CSRF origin check. |
 | `PORT` | no | Default `3000`. |
@@ -105,7 +107,8 @@ guess from your own.)
    (Render's free tier has no fixed outbound IP). Copy the connection string and add `/secret-santa` as the database name.
 2. **Render**: *New → Blueprint*, pick this repo. `render.yaml` creates one web service that builds the
    Angular app and serves it with the API from the same origin. `JWT_SECRET` is generated for you.
-3. Set the secret env vars when prompted: `MONGODB_URI`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`,
+3. Set the secret env vars when prompted: `MONGODB_URI`, `ADMIN1_USERNAME`, `ADMIN1_PASSWORD`,
+   `ADMIN2_USERNAME`, `ADMIN2_PASSWORD` (leave both empty for a single admin),
    and `APP_ORIGIN=https://<service>.onrender.com` (the service's URL, no trailing slash).
 4. After the deploy, `https://<service>.onrender.com/api/health` should return `{"ok":true}`.
 

@@ -11,7 +11,7 @@ const STARS = Array.from({ length: 46 }, (_, i) => ({
   delay: -vary(i, 7, 3),
 }));
 
-const FLAKES = Array.from({ length: 42 }, (_, i) => ({
+const FLAKES = Array.from({ length: 30 }, (_, i) => ({
   left: vary(i, 100, 41),
   size: i % 4 === 0 ? 10 + (i % 3) * 4 : 3 + (i % 4) * 1.5,
   glyph: i % 4 === 0,
@@ -105,6 +105,7 @@ const FLAKES = Array.from({ length: 42 }, (_, i) => ({
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
+      contain: strict;
     }
     .sky {
       position: absolute;
@@ -118,6 +119,7 @@ const FLAKES = Array.from({ length: 42 }, (_, i) => ({
       background: #fff8dc;
       box-shadow: 0 0 6px #fff8dc;
       opacity: var(--star-opacity);
+      will-change: opacity, transform;
       animation: twinkle ease-in-out infinite alternate;
     }
     @keyframes twinkle {
@@ -141,6 +143,7 @@ const FLAKES = Array.from({ length: 42 }, (_, i) => ({
       left: 0;
       width: clamp(180px, 26vw, 320px);
       color: var(--sleigh);
+      will-change: transform;
       animation: fly 34s linear infinite;
       animation-delay: 3s;
       transform: translateX(-120%);
@@ -163,6 +166,7 @@ const FLAKES = Array.from({ length: 42 }, (_, i) => ({
     .flake {
       position: absolute;
       top: -24px;
+      will-change: transform;
       animation: fall linear infinite;
     }
     .flake i {
@@ -178,7 +182,6 @@ const FLAKES = Array.from({ length: 42 }, (_, i) => ({
       background: none;
       width: auto !important;
       height: auto !important;
-      text-shadow: 0 0 6px var(--snow-glow);
     }
     @keyframes fall {
       to { transform: translateY(108vh); }

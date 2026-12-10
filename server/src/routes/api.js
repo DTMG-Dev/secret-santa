@@ -49,11 +49,10 @@ function apiRoutes(config) {
   router.post('/auth/login', limiter(10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
     const body = parse(loginBody, req, res);
     if (!body) return;
-    if (!checkCredentials(config, body.username.trim(), body.password)) {
-      return res.status(401).json({ error: 'Wrong username or password' });
-    }
-    res.cookie(COOKIE, signSession(config), cookieOptions(config));
-    res.json({ ok: true });
+    const admin = checkCredentials(config, body.username.trim(), body.password);
+    if (!admin) return res.status(401).json({ error: 'Wrong username or password' });
+    res.cookie(COOKIE, signSession(config, admin), cookieOptions(config));
+    res.json({ username: admin.username });
   });
 
   router.post('/auth/logout', (req, res) => {
@@ -62,7 +61,7 @@ function apiRoutes(config) {
     res.status(204).end();
   });
 
-  router.get('/auth/me', requireAdmin(config), (req, res) => res.json({ ok: true }));
+  router.get('/auth/me', requireAdmin(config), (req, res) => res.json({ username: req.admin.username }));
 
   // ---- Admin (server-side protected) ---------------------------------------
   const admin = express.Router();

@@ -61,8 +61,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
   styles: `
     :host { display: block; }
-    svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.25)); }
-    .arm { transform-origin: 170px 178px; }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .arm { transform-origin: 170px 178px; transform-box: view-box; will-change: transform; }
     :host(.waving) .arm { animation: wave 2.4s ease-in-out infinite; }
     :host(.cheer) svg { animation: hop 0.6s ease-in-out 3; }
     @keyframes wave {

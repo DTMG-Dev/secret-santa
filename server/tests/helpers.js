@@ -7,8 +7,10 @@ function testConfig(overrides = {}) {
     NODE_ENV: 'test',
     MONGODB_URI: 'mongodb://unused',
     JWT_SECRET: 'x'.repeat(40),
-    ADMIN_USERNAME: 'admin',
-    ADMIN_PASSWORD: 'a-very-long-password',
+    ADMIN1_USERNAME: 'admin',
+    ADMIN1_PASSWORD: 'a-very-long-password',
+    ADMIN2_USERNAME: 'elf',
+    ADMIN2_PASSWORD: 'another-long-password',
     APP_ORIGIN: 'http://localhost:3000',
     ...overrides,
   });

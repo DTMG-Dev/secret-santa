@@ -13,20 +13,24 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(sha256(a), sha256(b));
 }
 
-/** Changes whenever ADMIN_USERNAME or ADMIN_PASSWORD changes, so old sessions die. */
-function credentialVersion(config) {
+/** Changes whenever that admin's username or password changes, so old sessions die. */
+function credentialVersion(config, admin) {
   return crypto
     .createHmac('sha256', config.jwtSecret)
-    .update(`${config.admin.username}\0${config.admin.password}`)
+    .update(`${admin.username}\0${admin.password}`)
     .digest('base64url')
     .slice(0, 16);
 }
 
+/** Returns the matching admin or null. Checks every admin so timing reveals nothing. */
 function checkCredentials(config, username, password) {
-  // Evaluate both so timing does not reveal which one was wrong.
-  const userOk = safeEqual(username, config.admin.username);
-  const passOk = safeEqual(password, config.admin.password);
-  return userOk && passOk;
+  let match = null;
+  for (const admin of config.admins) {
+    const userOk = safeEqual(username, admin.username);
+    const passOk = safeEqual(password, admin.password);
+    if (userOk && passOk && !match) match = admin;
+  }
+  return match;
 }
 
 function cookieOptions(config) {
@@ -39,8 +43,8 @@ function cookieOptions(config) {
   };
 }
 
-function signSession(config) {
-  return jwt.sign({ sub: 'admin', cv: credentialVersion(config) }, config.jwtSecret, {
+function signSession(config, admin) {
+  return jwt.sign({ sub: admin.username, cv: credentialVersion(config, admin) }, config.jwtSecret, {
     algorithm: 'HS256',
     expiresIn: `${config.sessionHours}h`,
     audience: AUDIENCE,
@@ -54,7 +58,9 @@ function requireAdmin(config) {
     if (!raw) return res.status(401).json({ error: 'Please sign in' });
     try {
       const claims = jwt.verify(raw, config.jwtSecret, { algorithms: ['HS256'], audience: AUDIENCE });
-      if (claims.sub !== 'admin' || claims.cv !== credentialVersion(config)) throw new Error('stale');
+      const admin = config.admins.find((a) => a.username === claims.sub);
+      if (!admin || claims.cv !== credentialVersion(config, admin)) throw new Error('stale');
+      req.admin = { username: admin.username };
       next();
     } catch {
       res.status(401).json({ error: 'Your session expired. Please sign in again.' });

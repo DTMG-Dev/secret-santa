@@ -87,9 +87,39 @@ describe('admin auth', () => {
 
   test('a session dies when the admin password changes', async () => {
     const cookie = await login();
-    const other = createApp(testConfig({ ADMIN_PASSWORD: 'another-long-password' }), { clientDist: '/nonexistent' });
+    const other = createApp(testConfig({ ADMIN1_PASSWORD: 'changed-long-password' }), { clientDist: '/nonexistent' });
     expect((await request(other).get('/api/auth/me').set('Cookie', cookie)).status).toBe(401);
     expect((await request(app).get('/api/auth/me').set('Cookie', cookie)).status).toBe(200);
+  });
+});
+
+describe('two admins', () => {
+  test('the second admin can sign in and use the admin API', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ username: 'elf', password: 'another-long-password' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ username: 'elf' });
+    const cookie = res.headers['set-cookie'][0].split(';')[0];
+    jest.spyOn(SantaUser, 'find').mockReturnValue(q([]));
+    expect((await request(app).get('/api/admin/users').set('Cookie', cookie)).status).toBe(200);
+  });
+
+  test("one admin's password does not work for the other username", async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ username: 'elf', password: 'a-very-long-password' });
+    expect(res.status).toBe(401);
+  });
+
+  test('admin 2 is optional, but needs both values and a different username', () => {
+    expect(() => testConfig({ ADMIN2_USERNAME: '', ADMIN2_PASSWORD: '' })).not.toThrow();
+    expect(testConfig({ ADMIN2_USERNAME: '', ADMIN2_PASSWORD: '' }).admins).toHaveLength(1);
+    expect(() => testConfig({ ADMIN2_PASSWORD: '' })).toThrow(/ADMIN2/);
+    expect(() => testConfig({ ADMIN2_USERNAME: 'admin' })).toThrow(/differ/);
+    expect(() => testConfig({ ADMIN2_PASSWORD: 'short' })).toThrow(/12 characters/);
   });
 });
 

@@ -1,7 +1,13 @@
+:host {
+  flex: 1;
+  display: grid;
+  align-content: center;
+}
 .wrap {
+  width: 100%;
   max-width: 36rem;
   margin: 0 auto;
-  padding: clamp(1.75rem, 6vw, 3.5rem) 1rem 4rem;
+  padding: clamp(1.75rem, 6vw, 3.5rem) 1rem 3rem;
 }
 
 /* ---- Hero ---------------------------------------------------------------- */
@@ -22,14 +28,9 @@ h1 {
 }
 .shine {
   background: linear-gradient(100deg, var(--gold) 20%, #fff6cf 40%, var(--gold) 60%);
-  background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: shine 4s linear infinite;
-}
-@keyframes shine {
-  to { background-position: -200% 0; }
 }
 .lead {
   color: var(--muted-on-bg);
@@ -135,6 +136,7 @@ input {
   }
 }
 .gift.idle {
+  will-change: transform;
   animation: float 3.2s ease-in-out infinite;
 }
 .gift.shaking {
@@ -270,5 +272,45 @@ input {
   .santa {
     width: 7.5rem;
     right: -0.25rem;
+  }
+}
+
+/* ---- Wide screens: text left, code card right, fits one screen ----------- */
+@media (min-width: 960px) {
+  .wrap {
+    max-width: 72rem;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    padding: 1.5rem 2rem;
+  }
+  .hero {
+    text-align: left;
+    margin: 0;
+  }
+  .eyebrow {
+    transform-origin: left;
+  }
+  .lead {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .stage {
+    padding-top: 5rem;
+  }
+}
+
+/* Short laptop screens: trim vertical space so nothing scrolls. */
+@media (min-width: 960px) and (max-height: 760px) {
+  .stage {
+    padding-top: 4rem;
+  }
+  .santa {
+    width: 8rem;
+  }
+  .gift {
+    margin: 0.25rem auto 1rem;
+    transform: scale(0.85);
   }
 }

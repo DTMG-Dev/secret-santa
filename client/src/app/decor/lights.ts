@@ -33,6 +33,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
       background: var(--bulb);
       box-shadow: 0 2px 10px 2px var(--bulb);
+      will-change: opacity;
       animation: glow 1.4s ease-in-out infinite alternate;
     }
     i::before {
@@ -51,8 +52,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     .c3 { --bulb: #5ec8ff; }
     .c4 { --bulb: #ff8ad1; }
     @keyframes glow {
-      from { opacity: 0.45; box-shadow: 0 2px 4px 0 var(--bulb); }
-      to { opacity: 1; box-shadow: 0 2px 14px 3px var(--bulb); }
+      from { opacity: 0.45; }
+      to { opacity: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
       i { animation: none; opacity: 1; }
