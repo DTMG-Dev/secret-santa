@@ -1,71 +1,100 @@
-import { Component, ElementRef, OnInit, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { ApiService } from '../../core/api.service';
-import { formatDate } from '../../core/dates';
-import { AdminStore } from './admin-store';
-import { ConfirmDialog } from './confirm-dialog';
-import { EventPanel } from './event-panel';
-import { ParticipantsPanel } from './participants-panel';
-import { RulesPanel } from './rules-panel';
-import { DrawPanel } from './draw-panel';
-import { LinksPanel } from './links-panel';
-import { ResultsPanel } from './results-panel';
-
-type Tab = 'event' | 'participants' | 'rules' | 'draw' | 'links' | 'results';
+import { ApiService, SantaUser, errorMessage } from '../../core/api.service';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [ConfirmDialog, EventPanel, ParticipantsPanel, RulesPanel, DrawPanel, LinksPanel, ResultsPanel],
-  providers: [AdminStore],
+  imports: [FormsModule],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
 export class AdminPage implements OnInit {
-  protected store = inject(AdminStore);
   private api = inject(ApiService);
   private router = inject(Router);
-  private dialog = viewChild.required(ConfirmDialog);
-  private tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
 
-  protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'event', label: 'Event' },
-    { id: 'participants', label: 'Participants' },
-    { id: 'rules', label: 'Rules' },
-    { id: 'draw', label: 'Draw' },
-    { id: 'links', label: 'Links' },
-    { id: 'results', label: 'Results' },
-  ];
-  protected tab = signal<Tab>('participants');
-  protected formatDate = formatDate;
+  protected name = '';
+  protected email = '';
+  protected saving = signal(false);
+  protected formError = signal('');
+  protected added = signal('');
 
-  async ngOnInit() {
-    this.store.confirmFn = (o) => this.dialog().open(o);
-    await this.store.loadAll();
+  protected users = signal<SantaUser[]>([]);
+  protected loading = signal(true);
+  protected listError = signal('');
+  protected copied = signal<string | null>(null);
+  private copyTimer?: ReturnType<typeof setTimeout>;
+
+  ngOnInit() {
+    void this.load();
   }
 
-  select(t: Tab) {
-    this.tab.set(t);
+  async load() {
+    this.listError.set('');
+    try {
+      this.users.set(await this.api.users());
+    } catch (e) {
+      if (!(await this.handleAuth(e))) this.listError.set(errorMessage(e));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  /** WAI-ARIA tabs keyboard support: arrows, Home, End. */
-  onTabKey(e: KeyboardEvent, i: number) {
-    const n = this.tabs.length;
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (i + 1) % n;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + n) % n;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = n - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    this.select(this.tabs[next].id);
-    this.tabButtons()[next]?.nativeElement.focus();
+  async add(form: NgForm) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.formError.set('');
+    this.added.set('');
+    try {
+      const u = await this.api.addUser(this.name.trim(), this.email.trim());
+      this.added.set(`${u.name} was added.`);
+      form.resetForm();
+      this.name = '';
+      this.email = '';
+      await this.load();
+      document.getElementById('name')?.focus();
+    } catch (e) {
+      if (!(await this.handleAuth(e))) this.formError.set(errorMessage(e));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
-  async logout() {
+  async copy(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // Fallback for browsers without async clipboard permission.
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    this.copied.set(code);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copied.set(null), 1800);
+  }
+
+  async signOut() {
     try {
       await this.api.logout();
     } finally {
-      await this.router.navigateByUrl('/admin/login');
+      await this.router.navigateByUrl('/');
     }
+  }
+
+  /** On 401 (session expired) send the admin to the login page. */
+  private async handleAuth(e: unknown): Promise<boolean> {
+    if (e instanceof HttpErrorResponse && e.status === 401) {
+      await this.router.navigateByUrl('/login');
+      return true;
+    }
+    return false;
   }
 }

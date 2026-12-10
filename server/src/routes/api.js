@@ -1,0 +1,110 @@
+'use strict';
+
+const express = require('express');
+const { z } = require('zod');
+const { rateLimit } = require('express-rate-limit');
+const { SantaUser } = require('../models/SantaUser');
+const { revealFor } = require('../services/assign');
+const { COOKIE, checkCredentials, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');
+
+const OBJECT_ID = /^[0-9a-fA-F]{24}$/; // Types.ObjectId.isValid() also accepts any 12-char string.
+
+const loginBody = z.object({
+  username: z.string().max(200),
+  password: z.string().max(200),
+});
+const newUserBody = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100, 'Name is too long'),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address')),
+});
+const revealBody = z.object({ code: z.string().trim().max(100) });
+
+function limiter(limit, message) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    message: { error: message },
+  });
+}
+
+/** Parse req.body with zod; on failure reply 400 with the first message. */
+function parse(schema, req, res) {
+  const r = schema.safeParse(req.body ?? {});
+  if (!r.success) {
+    res.status(400).json({ error: r.error.issues[0]?.message || 'Invalid input' });
+    return null;
+  }
+  return r.data;
+}
+
+function apiRoutes(config) {
+  const router = express.Router();
+
+  router.get('/health', (req, res) => res.json({ ok: true }));
+
+  // ---- Auth ----------------------------------------------------------------
+  router.post('/auth/login', limiter(10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
+    const body = parse(loginBody, req, res);
+    if (!body) return;
+    if (!checkCredentials(config, body.username.trim(), body.password)) {
+      return res.status(401).json({ error: 'Wrong username or password' });
+    }
+    res.cookie(COOKIE, signSession(config), cookieOptions(config));
+    res.json({ ok: true });
+  });
+
+  router.post('/auth/logout', (req, res) => {
+    const { maxAge, ...opts } = cookieOptions(config); // eslint-disable-line no-unused-vars
+    res.clearCookie(COOKIE, opts);
+    res.status(204).end();
+  });
+
+  router.get('/auth/me', requireAdmin(config), (req, res) => res.json({ ok: true }));
+
+  // ---- Admin (server-side protected) ---------------------------------------
+  const admin = express.Router();
+  admin.use(requireAdmin(config));
+
+  admin.get('/users', async (req, res) => {
+    const users = await SantaUser.find({}, { name: 1, email: 1 }).sort({ name: 1 }).lean();
+    res.json(users.map((u) => ({ id: String(u._id), name: u.name, email: u.email })));
+  });
+
+  admin.post('/users', async (req, res) => {
+    const body = parse(newUserBody, req, res);
+    if (!body) return;
+    try {
+      const u = await SantaUser.create({ name: body.name, email: body.email });
+      res.status(201).json({ id: String(u._id), name: u.name, email: u.email });
+    } catch (err) {
+      if (err && err.code === 11000) return res.status(409).json({ error: 'Someone with that email is already registered.' });
+      throw err;
+    }
+  });
+
+  router.use('/admin', admin);
+
+  // ---- Public reveal -------------------------------------------------------
+  router.post('/reveal', limiter(30, 'Too many attempts. Please wait a few minutes and try again.'), async (req, res) => {
+    const body = parse(revealBody, req, res);
+    if (!body) return;
+    const notFound = () =>
+      res.status(404).json({ error: "We couldn't find that secret code. Check it and try again.", code: 'unknown_code' });
+    if (!OBJECT_ID.test(body.code)) return notFound();
+    try {
+      const name = await revealFor(body.code.toLowerCase());
+      // Only the giftee's name ever leaves the server.
+      res.json({ name });
+    } catch (err) {
+      if (err && err.code === 'unknown_code') return notFound();
+      throw err;
+    }
+  });
+
+  return router;
+}
+
+module.exports = { apiRoutes };

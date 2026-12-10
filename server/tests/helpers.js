@@ -1,6 +1,5 @@
 'use strict';
 
-const crypto = require('node:crypto');
 const { loadConfig } = require('../src/config');
 
 function testConfig(overrides = {}) {
@@ -10,8 +9,6 @@ function testConfig(overrides = {}) {
     JWT_SECRET: 'x'.repeat(40),
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: 'a-very-long-password',
-    TOKEN_HMAC_KEY: crypto.randomBytes(32).toString('base64'),
-    TOKEN_ENC_KEY: crypto.randomBytes(32).toString('base64'),
     APP_ORIGIN: 'http://localhost:3000',
     ...overrides,
   });

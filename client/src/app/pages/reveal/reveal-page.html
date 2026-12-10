@@ -1,0 +1,67 @@
+<section class="wrap">
+  <div class="hero">
+    <p class="eyebrow">🎄 Ho ho ho! 🎄</p>
+    <h1>Reveal your Secret Santa</h1>
+    <p class="lead">Enter the secret code the organizer gave you to find out who you're buying a gift for.</p>
+  </div>
+
+  <div class="card stage">
+    <div
+      class="gift"
+      [class.shaking]="phase() === 'loading'"
+      [class.open]="phase() === 'opening' || phase() === 'revealed'"
+      aria-hidden="true"
+    >
+      <div class="lid"><span class="bow"></span></div>
+      <div class="box"></div>
+      @if (phase() === 'opening' || phase() === 'revealed') {
+        <div class="confetti">
+          @for (c of confetti; track $index) {
+            <i
+              [style.--x]="c.x + 'px'"
+              [style.--y]="c.y + 'px'"
+              [style.--r]="c.r + 'deg'"
+              [style.background]="c.color"
+              [style.animation-delay.ms]="c.delay"
+            ></i>
+          }
+        </div>
+      }
+    </div>
+
+    @if (phase() === 'revealed') {
+      <div class="result" role="status" aria-live="polite">
+        <p class="small">You are the Secret Santa for</p>
+        <p class="name">{{ giftee() }}!</p>
+        <p class="muted">Keep it secret, keep it merry. 🤫</p>
+        <button type="button" class="btn ghost-dark" (click)="reset()">Done</button>
+      </div>
+    } @else {
+      <form (ngSubmit)="reveal()" novalidate>
+        @if (error()) {
+          <div class="alert error" role="alert">{{ error() }}</div>
+        }
+        <div class="field">
+          <label for="code">Enter your secret code</label>
+          <input
+            #codeInput
+            id="code"
+            name="code"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="e.g. 6f1c2a9b4e7d03a5c8b2e1f4"
+            maxlength="100"
+            [(ngModel)]="code"
+            [disabled]="phase() !== 'idle'"
+          />
+        </div>
+        <button class="btn primary wide" type="submit" [disabled]="phase() !== 'idle' || !code.trim()">
+          {{ phase() === 'idle' ? 'Reveal 🎁' : 'Unwrapping…' }}
+        </button>
+      </form>
+    }
+  </div>
+</section>

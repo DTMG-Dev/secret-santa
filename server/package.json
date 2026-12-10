@@ -5,23 +5,19 @@
   "description": "Secret Santa API (Express + MongoDB)",
   "main": "src/index.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.3"
   },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "test": "jest",
-    "seed": "node --env-file-if-exists=.env scripts/seed-participants.js",
-    "gen-keys": "node scripts/gen-keys.js"
+    "gen-secret": "node scripts/gen-secret.js"
   },
   "jest": {
     "testEnvironment": "node"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
-    "cors": "^2.8.6",
-    "csv-parse": "^7.0.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",

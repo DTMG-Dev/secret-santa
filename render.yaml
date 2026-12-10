@@ -11,7 +11,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
       - key: TRUST_PROXY
         value: "1"
       - key: MONGODB_URI
@@ -24,7 +24,3 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: TOKEN_HMAC_KEY
-        sync: false
-      - key: TOKEN_ENC_KEY
-        sync: false
