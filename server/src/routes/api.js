@@ -58,7 +58,18 @@ function apiRoutes(config) {
   router.get('/health', (req, res) => res.json({ ok: true }));
 
   // ---- Auth ----------------------------------------------------------------
-  router.post('/auth/login', limiter(10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
+  // Per-IP limit, plus a global cap on failed sign-ins that cannot be dodged by
+  // spoofing X-Forwarded-For (e.g. calling the API host directly).
+  const loginGlobal = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    skipSuccessfulRequests: true,
+    keyGenerator: () => 'all-clients',
+    standardHeaders: false,
+    legacyHeaders: false,
+    message: { error: 'Sign-in is paused for a few minutes after too many failed attempts. Try again later.' },
+  });
+  router.post('/auth/login', loginGlobal, limiter(10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
     const body = parse(loginBody, req, res);
     if (!body) return;
     const admin = checkCredentials(config, body.username.trim(), body.password);

@@ -174,6 +174,21 @@ describe('admin users', () => {
   });
 });
 
+describe('login brute-force protection', () => {
+  test('failed sign-ins are capped globally, whatever X-Forwarded-For says', async () => {
+    const app2 = createApp(testConfig({ TRUST_PROXY: 'true' }), { clientDist: '/nonexistent' });
+    const attempt = (i, password = 'wrong') =>
+      request(app2)
+        .post('/api/auth/login')
+        .set('Origin', ORIGIN)
+        .set('X-Forwarded-For', `203.0.113.${i}`) // a new fake IP every time
+        .send({ username: 'admin', password });
+    for (let i = 0; i < 30; i++) expect((await attempt(i)).status).toBe(401);
+    const blocked = await attempt(99, 'a-very-long-password');
+    expect(blocked.status).toBe(429);
+  });
+});
+
 describe('edit, delete and santaKey change', () => {
   const id = () => String(randomObjectId());
 
