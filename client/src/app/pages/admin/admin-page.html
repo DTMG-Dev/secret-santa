@@ -1,11 +1,14 @@
 <section class="wrap">
   <div class="head">
-    <h1>Admin</h1>
+    <div>
+      <p class="kicker script">North Pole HQ</p>
+      <h1>Santa's nice list</h1>
+    </div>
     <button type="button" class="btn ghost small" (click)="signOut()">Sign out</button>
   </div>
 
   <form class="card add" #f="ngForm" (ngSubmit)="add(f)" novalidate>
-    <h2>Register a person</h2>
+    <h2><app-holly /> Add someone to the list</h2>
     @if (formError()) {
       <div class="alert error" role="alert">{{ formError() }}</div>
     }
@@ -23,12 +26,12 @@
       </div>
     </div>
     <button class="btn primary" type="submit" [disabled]="saving() || !name.trim() || !email.trim()">
-      {{ saving() ? 'Adding…' : 'Add person' }}
+      {{ saving() ? 'Adding…' : '🎁 Add person' }}
     </button>
   </form>
 
   <div class="card list">
-    <h2>Registered people <span class="count">{{ users().length }}</span></h2>
+    <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
     <p class="muted hint">Share each secret code privately with that person.</p>
 
     @if (listError()) {
@@ -38,7 +41,7 @@
     @if (loading()) {
       <p class="muted">Loading…</p>
     } @else if (users().length === 0) {
-      <p class="muted">Nobody registered yet. Add the first person above.</p>
+      <p class="muted">☃️ Nobody on the list yet. Add the first person above.</p>
     } @else {
       <div class="table-wrap">
         <table>

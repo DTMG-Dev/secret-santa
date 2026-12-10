@@ -3,10 +3,11 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ApiService, SantaUser, errorMessage } from '../../core/api.service';
+import { Holly } from '../../decor/holly';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [FormsModule],
+  imports: [FormsModule, Holly],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })

@@ -1,20 +1,23 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
+import { Santa } from '../../decor/santa';
+import { Holly } from '../../decor/holly';
 
 type Phase = 'idle' | 'loading' | 'opening' | 'revealed';
 
-const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
-  x: ((i * 47) % 200) - 100,
-  y: -60 - ((i * 29) % 90),
+const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+  x: ((i * 47) % 240) - 120,
+  y: -50 - ((i * 29) % 110),
   r: (i * 73) % 360,
-  color: ['#c0213f', '#e0b84f', '#1d6a4f', '#ffffff'][i % 4],
-  delay: (i % 6) * 40,
+  color: ['#c8102e', '#f2c14e', '#1f7a4d', '#ffffff', '#5ec8ff'][i % 5],
+  star: i % 3 === 0,
+  delay: (i % 7) * 35,
 }));
 
 @Component({
   selector: 'app-reveal-page',
-  imports: [FormsModule],
+  imports: [FormsModule, Santa, Holly],
   templateUrl: './reveal-page.html',
   styleUrl: './reveal-page.scss',
 })

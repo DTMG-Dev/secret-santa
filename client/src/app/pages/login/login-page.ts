@@ -2,15 +2,17 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
+import { Santa } from '../../decor/santa';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule],
+  imports: [FormsModule, Santa],
   template: `
     <section class="center">
       <form class="card" (ngSubmit)="submit()" novalidate>
-        <div class="emoji" aria-hidden="true">🎅</div>
-        <h1>Admin sign-in</h1>
+        <app-santa class="santa" />
+        <h1>Santa's workshop</h1>
+        <p class="sub muted">Elves only! Sign in to manage the nice list.</p>
         @if (error()) {
           <div class="alert error" role="alert">{{ error() }}</div>
         }
@@ -29,11 +31,12 @@ import { ApiService, errorMessage } from '../../core/api.service';
     </section>
   `,
   styles: `
-    .center { display: grid; place-items: center; padding: clamp(1.5rem, 6vw, 4rem) 1rem; }
-    .card { width: min(100%, 24rem); }
-    h1 { text-align: center; }
-    .emoji { font-size: 2.6rem; text-align: center; }
-    .wide { width: 100%; margin-top: 0.5rem; }
+    .center { display: grid; place-items: center; padding: clamp(1.5rem, 6vw, 4rem) 1rem 4rem; }
+    .card { width: min(100%, 25rem); }
+    h1 { text-align: center; margin-bottom: 0.2rem; }
+    .sub { text-align: center; margin: 0 0 1.25rem; }
+    .santa { width: 7.5rem; margin: -0.25rem auto 0.5rem; }
+    .wide { width: 100%; margin-top: 0.5rem; min-height: 3rem; }
   `,
 })
 export class LoginPage {

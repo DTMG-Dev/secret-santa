@@ -1,67 +1,81 @@
 <section class="wrap">
   <div class="hero">
-    <p class="eyebrow">🎄 Ho ho ho! 🎄</p>
-    <h1>Reveal your Secret Santa</h1>
-    <p class="lead">Enter the secret code the organizer gave you to find out who you're buying a gift for.</p>
+    <p class="eyebrow script">Ho ho ho!</p>
+    <h1>Reveal your <span class="shine">Secret Santa</span></h1>
+    <p class="lead">Enter the secret code from your organizer to unwrap the name of the person you're buying a gift for.</p>
   </div>
 
-  <div class="card stage">
-    <div
-      class="gift"
-      [class.shaking]="phase() === 'loading'"
-      [class.open]="phase() === 'opening' || phase() === 'revealed'"
-      aria-hidden="true"
-    >
-      <div class="lid"><span class="bow"></span></div>
-      <div class="box"></div>
-      @if (phase() === 'opening' || phase() === 'revealed') {
-        <div class="confetti">
-          @for (c of confetti; track $index) {
-            <i
-              [style.--x]="c.x + 'px'"
-              [style.--y]="c.y + 'px'"
-              [style.--r]="c.r + 'deg'"
-              [style.background]="c.color"
-              [style.animation-delay.ms]="c.delay"
-            ></i>
-          }
+  <div class="stage">
+    <app-santa class="santa" [cheer]="phase() === 'revealed'" />
+
+    <div class="card">
+      <app-holly class="holly" />
+
+      <div
+        class="gift"
+        [class.idle]="phase() === 'idle'"
+        [class.shaking]="phase() === 'loading'"
+        [class.open]="phase() === 'opening' || phase() === 'revealed'"
+        aria-hidden="true"
+      >
+        <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+        <div class="lid"><span class="bow"></span></div>
+        <div class="box"></div>
+        @if (phase() === 'opening' || phase() === 'revealed') {
+          <div class="glow"></div>
+          <div class="confetti">
+            @for (c of confetti; track $index) {
+              <i
+                [class.star]="c.star"
+                [style.--x]="c.x + 'px'"
+                [style.--y]="c.y + 'px'"
+                [style.--r]="c.r + 'deg'"
+                [style.color]="c.color"
+                [style.background]="c.star ? 'none' : c.color"
+                [style.animation-delay.ms]="c.delay"
+              >{{ c.star ? '★' : '' }}</i>
+            }
+          </div>
+        }
+      </div>
+
+      @if (phase() === 'revealed') {
+        <div class="result" role="status" aria-live="polite">
+          <p class="lead-in">You are the Secret Santa for</p>
+          <div class="tag">
+            <span class="hole"></span>
+            <span class="to script">To:</span>
+            <span class="name">{{ giftee() }}!</span>
+          </div>
+          <p class="muted hush">Shh… keep it secret, keep it merry. 🤫</p>
+          <button type="button" class="btn outline" (click)="reset()">Done</button>
         </div>
+      } @else {
+        <form (ngSubmit)="reveal()" novalidate>
+          @if (error()) {
+            <div class="alert error" role="alert">🎄 {{ error() }}</div>
+          }
+          <div class="field">
+            <label for="code">Enter your secret code</label>
+            <input
+              #codeInput
+              id="code"
+              name="code"
+              type="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Paste your 24-character code"
+              maxlength="100"
+              [(ngModel)]="code"
+              [disabled]="phase() !== 'idle'"
+            />
+          </div>
+          <button class="btn primary wide" type="submit" [disabled]="phase() !== 'idle' || !code.trim()">
+            {{ phase() === 'idle' ? '🎁  Reveal' : 'Unwrapping…' }}
+          </button>
+        </form>
       }
     </div>
-
-    @if (phase() === 'revealed') {
-      <div class="result" role="status" aria-live="polite">
-        <p class="small">You are the Secret Santa for</p>
-        <p class="name">{{ giftee() }}!</p>
-        <p class="muted">Keep it secret, keep it merry. 🤫</p>
-        <button type="button" class="btn ghost-dark" (click)="reset()">Done</button>
-      </div>
-    } @else {
-      <form (ngSubmit)="reveal()" novalidate>
-        @if (error()) {
-          <div class="alert error" role="alert">{{ error() }}</div>
-        }
-        <div class="field">
-          <label for="code">Enter your secret code</label>
-          <input
-            #codeInput
-            id="code"
-            name="code"
-            type="text"
-            inputmode="text"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder="e.g. 6f1c2a9b4e7d03a5c8b2e1f4"
-            maxlength="100"
-            [(ngModel)]="code"
-            [disabled]="phase() !== 'idle'"
-          />
-        </div>
-        <button class="btn primary wide" type="submit" [disabled]="phase() !== 'idle' || !code.trim()">
-          {{ phase() === 'idle' ? 'Reveal 🎁' : 'Unwrapping…' }}
-        </button>
-      </form>
-    }
   </div>
 </section>
