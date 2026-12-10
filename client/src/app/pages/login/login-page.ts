@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { Santa } from '../../decor/santa';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule, Santa],
+  imports: [FormsModule, Santa, RouterLink],
   template: `
     <section class="center">
       <form class="card" (ngSubmit)="submit()" novalidate>
@@ -27,6 +27,7 @@ import { Santa } from '../../decor/santa';
         <button class="btn primary wide" type="submit" [disabled]="busy() || !username.trim() || !password">
           {{ busy() ? 'Signing in…' : 'Sign in' }}
         </button>
+        <a routerLink="/" class="back">← Back to home</a>
       </form>
     </section>
   `,
@@ -37,6 +38,17 @@ import { Santa } from '../../decor/santa';
     .sub { text-align: center; margin: 0 0 1.25rem; }
     .santa { width: 7.5rem; margin: -0.25rem auto 0.5rem; }
     .wide { width: 100%; margin-top: 0.5rem; min-height: 3rem; }
+    .back {
+      display: block;
+      width: fit-content;
+      margin: 1rem auto 0;
+      padding: 0.25rem 0.5rem;
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+    .back:hover { text-decoration: underline; }
   `,
 })
 export class LoginPage {
