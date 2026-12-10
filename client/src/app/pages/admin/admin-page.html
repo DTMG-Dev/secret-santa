@@ -117,8 +117,16 @@
                     >
                       {{ copied() === 'link:' + u.id ? 'Copied ✓' : '🔗 Copy link' }}
                     </button>
+                    <a
+                      class="btn small copy"
+                      [href]="linkFor(u.id)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      (click)="confirmOpen($event, u)"
+                      [attr.aria-label]="'Open personal link for ' + u.name + ' in a new tab'"
+                    >↗ Open link</a>
                   </span>
-                  <!-- Plain text, not a link: opening it here would reveal for this person. -->
+                  <!-- Plain text; "Open link" asks first, since opening it reveals for this person. -->
                   <span class="link-text">{{ codesShown().has(u.id) ? linkFor(u.id) : linkFor('••••••••') }}</span>
                 </td>
                 <td data-label="Gifting to">

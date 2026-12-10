@@ -11,7 +11,8 @@
     "start": "node src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "test": "jest",
-    "gen-secret": "node scripts/gen-secret.js"
+    "gen-secret": "node scripts/gen-secret.js",
+    "import-users": "node --env-file-if-exists=.env scripts/import-users.js"
   },
   "jest": {
     "testEnvironment": "node"

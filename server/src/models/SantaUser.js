@@ -18,6 +18,9 @@ const SantaUserSchema = new Schema(
     _id: { type: Schema.Types.ObjectId, default: randomObjectId },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+    // "Guess who" extras, filled by import for now; no form field yet.
+    funnyTitle: { type: String, trim: true, maxlength: 100 },
+    guessQuote: { type: String, trim: true, maxlength: 500 },
     // _id of the person this user buys a gift for. Absent until they reveal.
     santaKey: { type: Schema.Types.ObjectId },
   },
