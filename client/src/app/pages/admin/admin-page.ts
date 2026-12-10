@@ -83,13 +83,18 @@ export class AdminPage implements OnInit {
     }
   }
 
-  async copy(code: string) {
+  /** Personal link that opens the gift automatically. */
+  linkFor(id: string) {
+    return `${location.origin}/reveal/${id}`;
+  }
+
+  async copy(text: string, key: string) {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(text);
     } catch {
       // Fallback for browsers without async clipboard permission.
       const ta = document.createElement('textarea');
-      ta.value = code;
+      ta.value = text;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
@@ -98,7 +103,7 @@ export class AdminPage implements OnInit {
       document.execCommand('copy');
       ta.remove();
     }
-    this.copied.set(code);
+    this.copied.set(key);
     clearTimeout(this.copyTimer);
     this.copyTimer = setTimeout(() => this.copied.set(null), 1800);
   }

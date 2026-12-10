@@ -38,7 +38,7 @@
       </button>
     </div>
     <p class="muted hint">
-      Share each secret code privately with that person. {{ revealedCount() }} of {{ users().length }} have revealed.
+      Share each person's code or personal link privately with them. {{ revealedCount() }} of {{ users().length }} have revealed.
     </p>
 
     @if (listError()) {
@@ -72,10 +72,20 @@
                       type="button"
                       class="btn small copy"
                       [class.done]="copied() === u.id"
-                      (click)="copy(u.id)"
+                      (click)="copy(u.id, u.id)"
                       [attr.aria-label]="'Copy secret code for ' + u.name"
                     >
-                      {{ copied() === u.id ? 'Copied ✓' : 'Copy' }}
+                      {{ copied() === u.id ? 'Copied ✓' : 'Copy code' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn small copy"
+                      [class.done]="copied() === 'link:' + u.id"
+                      (click)="copy(linkFor(u.id), 'link:' + u.id)"
+                      [attr.aria-label]="'Copy personal link for ' + u.name"
+                      [attr.title]="linkFor(u.id)"
+                    >
+                      {{ copied() === 'link:' + u.id ? 'Copied ✓' : '🔗 Copy link' }}
                     </button>
                   </span>
                 </td>

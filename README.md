@@ -77,6 +77,12 @@ The real-database tests create a throwaway `secret-santa-test-xxxx` database and
 timestamp + per-process value + counter, so codes created one after another would be easy to
 guess from your own.)
 
+**Personal links**: the admin page has a *Copy link* button per person, giving
+`https://<site>/reveal/<secret code>`. Opening it plays the gift-opening animation and reveals the
+name without typing anything; the code can still be typed on the home page instead. The link page
+sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and the reveal only happens via a
+JavaScript POST, so chat-app link previews do not trigger an assignment.
+
 **Reveal (`POST /api/reveal { code }`)**
 1. The code must be 24 hex characters and belong to a user, otherwise a friendly "couldn't find that code".
 2. If the user already has a `santaKey`, the same giftee's name is returned.

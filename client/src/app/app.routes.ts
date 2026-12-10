@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/reveal/reveal-page').then((m) => m.RevealPage),
   },
   {
+    // Personal link shared by the admin: opens the gift automatically.
+    path: 'reveal/:code',
+    title: 'Your Secret Santa surprise',
+    loadComponent: () => import('./pages/reveal/reveal-page').then((m) => m.RevealPage),
+  },
+  {
     path: 'login',
     title: 'Admin sign-in · Secret Santa',
     loadComponent: () => import('./pages/login/login-page').then((m) => m.LoginPage),
