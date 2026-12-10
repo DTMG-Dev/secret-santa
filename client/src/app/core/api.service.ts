@@ -43,6 +43,9 @@ export class ApiService {
   deleteUser(id: string) {
     return firstValueFrom(this.http.delete<{ deleted: string }>(`/api/admin/users/${id}`));
   }
+  deleteAllUsers(password: string, confirm: string) {
+    return firstValueFrom(this.http.post<{ deleted: number }>('/api/admin/users/delete-all', { password, confirm }));
+  }
   resetSantaKeys(password: string) {
     return firstValueFrom(this.http.post<{ cleared: number }>('/api/admin/santa-keys/reset', { password }));
   }

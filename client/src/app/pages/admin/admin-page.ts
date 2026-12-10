@@ -13,6 +13,7 @@ import { EditUserDialog } from './dialogs/edit-user-dialog';
 import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
 import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
 import { ResetKeysData, ResetKeysDialog } from './dialogs/reset-keys-dialog';
+import { DeleteAllData, DeleteAllDialog } from './dialogs/delete-all-dialog';
 
 /** Email bodies use CRLF line breaks, as mailto: (RFC 6068) expects. */
 const LINE_BREAK = String.fromCharCode(13, 10);
@@ -124,6 +125,10 @@ export class AdminPage implements OnInit {
   remove(u: SantaUser) {
     const gifterName = this.users().find((x) => x.santaKey === u.id)?.name ?? null;
     this.openDialog(DeleteUserDialog, { user: u, gifterName } satisfies DeleteUserData);
+  }
+
+  deleteAll() {
+    this.openDialog(DeleteAllDialog, { total: this.users().length } satisfies DeleteAllData);
   }
 
   resetAll() {

@@ -225,6 +225,19 @@ describe('edit, delete and santaKey change', () => {
     expect(change).toHaveBeenCalledWith(x, null);
   });
 
+  test('delete all users needs the extra password and the typed phrase', async () => {
+    const cookie = await login();
+    const del = jest.spyOn(adminUsers, 'deleteAllUsers').mockResolvedValue({ deleted: 5 });
+    const post = (body) => request(app).post('/api/admin/users/delete-all').set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    expect((await request(app).post('/api/admin/users/delete-all').set('Origin', ORIGIN).send({ password: 'key-secret', confirm: 'DELETE ALL' })).status).toBe(401);
+    expect((await post({ password: 'nope', confirm: 'DELETE ALL' })).status).toBe(403);
+    expect((await post({ password: 'key-secret', confirm: 'delete all' })).status).toBe(400);
+    expect(del).not.toHaveBeenCalled();
+    const ok = await post({ password: 'key-secret', confirm: 'DELETE ALL' });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ deleted: 5 });
+  });
+
   test('reset all santaKeys needs the extra password', async () => {
     const cookie = await login();
     const reset = jest.spyOn(adminUsers, 'resetAllSantaKeys').mockResolvedValue({ cleared: 3 });

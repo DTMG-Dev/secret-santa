@@ -10,7 +10,7 @@ const mongoose = require('mongoose');
 const crypto = require('node:crypto');
 const { SantaUser } = require('../src/models/SantaUser');
 const { revealFor } = require('../src/services/assign');
-const { changeSantaKey, deleteUser, updateUser, resetAllSantaKeys } = require('../src/services/adminUsers');
+const { changeSantaKey, deleteUser, updateUser, resetAllSantaKeys, deleteAllUsers } = require('../src/services/adminUsers');
 
 const URI = process.env.TEST_MONGODB_URI;
 const run = URI ? describe : describe.skip;
@@ -151,6 +151,16 @@ run('assignment against real MongoDB', () => {
     for (const u of users) await revealFor(String(u._id));
     const all = await expectValidPartialMatching();
     expect(all.every((u) => u.santaKey)).toBe(true);
+  });
+
+  test('delete all removes everyone; new people can be added and revealed again', async () => {
+    const users = await addUsers(3);
+    for (const u of users) await revealFor(String(u._id));
+    expect(await deleteAllUsers()).toEqual({ deleted: 3 });
+    expect(await SantaUser.countDocuments()).toBe(0);
+    await expect(revealFor(String(users[0]._id))).rejects.toMatchObject({ code: 'unknown_code' });
+    const fresh = await addUsers(2, 'New');
+    expect(await revealFor(String(fresh[0]._id))).toBe('New 1');
   });
 
   test('editing keeps email unique', async () => {

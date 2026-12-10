@@ -1,13 +1,12 @@
-# Render Blueprint: the API only. The Angular app is hosted on Vercel, which
-# forwards /api/* here (see client/vercel.json), so browsers only ever talk to
-# the Vercel domain and the API stays same-origin (no CORS, SameSite=Strict cookie).
+# Alternative to Vercel: one Render web service serving the API and the
+# Angular build from the same origin. The main deployment is Vercel
+# (see vercel.json and README).
 services:
   - type: web
-    name: secret-santa-api
+    name: secret-santa
     runtime: node
     plan: free
-    region: oregon
-    buildCommand: npm run build:server
+    buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -15,13 +14,10 @@ services:
         value: production
       - key: NODE_VERSION
         value: "24"
-      # Browser -> Vercel -> Render's load balancer -> app: trust those two hops
-      # so rate limits see the real client IP.
       - key: TRUST_PROXY
-        value: "2"
+        value: "1"
       - key: MONGODB_URI
         sync: false
-      # The Vercel site address, e.g. https://secret-santa.vercel.app (no trailing slash)
       - key: APP_ORIGIN
         sync: false
       - key: ADMIN1_USERNAME

@@ -35,6 +35,9 @@
     <div class="list-head">
       <h2><app-holly /> Registered people <span class="count">{{ users().length }}</span></h2>
       <div class="list-tools">
+        <button type="button" class="btn small danger" (click)="deleteAll()" [disabled]="users().length === 0" title="Remove everyone from the list">
+          🗑 Delete all users
+        </button>
         <button type="button" class="btn small danger" (click)="resetAll()" [disabled]="revealedCount() === 0" title="Remove every santaKey">
           ♻️ Reset all santaKeys
         </button>

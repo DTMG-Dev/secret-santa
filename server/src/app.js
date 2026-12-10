@@ -11,7 +11,7 @@ const { apiRoutes } = require('./routes/api');
 
 const DEFAULT_CLIENT_DIST = path.resolve(__dirname, '../../client/dist/client/browser');
 
-function createApp(config, { clientDist = process.env.CLIENT_DIST || DEFAULT_CLIENT_DIST } = {}) {
+function createApp(config, { clientDist = process.env.CLIENT_DIST || DEFAULT_CLIENT_DIST, storeFor } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -43,13 +43,14 @@ function createApp(config, { clientDist = process.env.CLIENT_DIST || DEFAULT_CLI
   api.use(express.json({ limit: '16kb' }));
   api.use(cookieParser());
   api.use(requireSameOrigin(config.appOrigin));
-  api.use(apiRoutes(config));
+  api.use(apiRoutes(config, { storeFor }));
   api.use(notFoundApi);
   app.use('/api', api);
 
   // ---- Angular SPA ----------------------------------------------------------
-  const indexHtml = path.join(clientDist, 'index.html');
-  if (fs.existsSync(indexHtml)) {
+  // clientDist = null: API only (on Vercel the UI is served by the CDN).
+  const indexHtml = clientDist ? path.join(clientDist, 'index.html') : null;
+  if (indexHtml && fs.existsSync(indexHtml)) {
     app.use(
       express.static(clientDist, {
         index: false,

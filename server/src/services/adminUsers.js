@@ -93,4 +93,10 @@ async function resetAllSantaKeys() {
   return { cleared: r.modifiedCount };
 }
 
-module.exports = { updateUser, deleteUser, changeSantaKey, resetAllSantaKeys, AdminError };
+/** Admin-only: remove every person (and so every code, link and santaKey). */
+async function deleteAllUsers() {
+  const r = await SantaUser.deleteMany({});
+  return { deleted: r.deletedCount };
+}
+
+module.exports = { updateUser, deleteUser, changeSantaKey, resetAllSantaKeys, deleteAllUsers, AdminError };

@@ -30,16 +30,23 @@ const santaKeyBody = z.object({
   password: z.string().max(200),
 });
 
-function limiter(limit, message, countOnly) {
-  return rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    skipSuccessfulRequests: true,
-    ...(countOnly ? { requestWasSuccessful: (_req, res) => !countOnly.includes(res.statusCode) } : {}),
-    message: { error: message },
-  });
+/**
+ * storeFor(prefix) may return a shared store (MongoDB on Vercel); undefined
+ * means express-rate-limit's in-memory store (one long-running server).
+ */
+function makeLimiter(storeFor) {
+  return function limiter(name, limit, message, countOnly) {
+    return rateLimit({
+      store: storeFor ? storeFor(`${name}:`) : undefined,
+      windowMs: 15 * 60 * 1000,
+      limit,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      skipSuccessfulRequests: true,
+      ...(countOnly ? { requestWasSuccessful: (_req, res) => !countOnly.includes(res.statusCode) } : {}),
+      message: { error: message },
+    });
+  };
 }
 
 /** Parse req.body with zod; on failure reply 400 with the first message. */
@@ -52,7 +59,8 @@ function parse(schema, req, res) {
   return r.data;
 }
 
-function apiRoutes(config) {
+function apiRoutes(config, { storeFor } = {}) {
+  const limiter = makeLimiter(storeFor);
   const router = express.Router();
 
   router.get('/health', (req, res) => res.json({ ok: true }));
@@ -61,6 +69,7 @@ function apiRoutes(config) {
   // Per-IP limit, plus a global cap on failed sign-ins that cannot be dodged by
   // spoofing X-Forwarded-For (e.g. calling the API host directly).
   const loginGlobal = rateLimit({
+    store: storeFor ? storeFor('login-all:') : undefined,
     windowMs: 15 * 60 * 1000,
     limit: 30,
     skipSuccessfulRequests: true,
@@ -69,7 +78,7 @@ function apiRoutes(config) {
     legacyHeaders: false,
     message: { error: 'Sign-in is paused for a few minutes after too many failed attempts. Try again later.' },
   });
-  router.post('/auth/login', loginGlobal, limiter(10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
+  router.post('/auth/login', loginGlobal, limiter('login', 10, 'Too many sign-in attempts. Try again in 15 minutes.'), (req, res) => {
     const body = parse(loginBody, req, res);
     if (!body) return;
     const admin = checkCredentials(config, body.username.trim(), body.password);
@@ -135,7 +144,7 @@ function apiRoutes(config) {
   });
 
   // Only wrong passwords (403) count; refused changes (409 taken, 400 self) do not.
-  const keyLimiter = limiter(10, 'Too many wrong santaKey passwords. Try again in 15 minutes.', [403]);
+  const keyLimiter = limiter('santakey', 10, 'Too many wrong santaKey passwords. Try again in 15 minutes.', [403]);
   /** Every santaKey change needs SANTAKEY_PASSWORD on top of the admin session. */
   const checkKeyPassword = (req, res) => {
     if (!config.santaKeyPassword) {
@@ -156,6 +165,17 @@ function apiRoutes(config) {
     res.json(await adminUsers.changeSantaKey(req.params.id, body.santaKey));
   });
 
+  /** Typed confirmation so a stray click or replayed request cannot wipe the list. */
+  const DELETE_ALL_PHRASE = 'DELETE ALL';
+  admin.post('/users/delete-all', keyLimiter, async (req, res) => {
+    const body = parse(z.object({ password: z.string().max(200), confirm: z.string().max(50) }), req, res);
+    if (!body || !checkKeyPassword(req, res)) return;
+    if (body.confirm !== DELETE_ALL_PHRASE) {
+      return res.status(400).json({ error: `Type ${DELETE_ALL_PHRASE} to confirm.` });
+    }
+    res.json(await adminUsers.deleteAllUsers());
+  });
+
   admin.post('/santa-keys/reset', keyLimiter, async (req, res) => {
     const body = parse(z.object({ password: z.string().max(200) }), req, res);
     if (!body || !checkKeyPassword(req, res)) return;
@@ -165,7 +185,7 @@ function apiRoutes(config) {
   router.use('/admin', admin);
 
   // ---- Public reveal -------------------------------------------------------
-  router.post('/reveal', limiter(30, 'Too many attempts. Please wait a few minutes and try again.'), async (req, res) => {
+  router.post('/reveal', limiter('reveal', 30, 'Too many attempts. Please wait a few minutes and try again.'), async (req, res) => {
     const body = parse(revealBody, req, res);
     if (!body) return;
     const notFound = () =>
