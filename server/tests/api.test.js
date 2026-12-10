@@ -222,6 +222,18 @@ describe('edit, delete and santaKey change', () => {
     expect(ok.body).toEqual({ cleared: 3 });
   });
 
+  test('only wrong santaKey passwords count toward the lockout', async () => {
+    const fresh = createApp(testConfig(), { clientDist: '/nonexistent' }); // own rate-limit counters
+    const res = await request(fresh).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'admin', password: 'a-very-long-password' });
+    const cookie = res.headers['set-cookie'][0].split(';')[0];
+    jest.spyOn(adminUsers, 'changeSantaKey').mockRejectedValue(Object.assign(new Error('taken'), { status: 409, expose: true }));
+    const put = (password) =>
+      request(fresh).put(`/api/admin/users/${id()}/santa-key`).set('Origin', ORIGIN).set('Cookie', cookie).send({ santaKey: null, password });
+    for (let i = 0; i < 12; i++) expect((await put('key-secret')).status).toBe(409);
+    for (let i = 0; i < 10; i++) expect((await put('wrong')).status).toBe(403);
+    expect((await put('key-secret')).status).toBe(429);
+  });
+
   test('santaKey change is off when SANTAKEY_PASSWORD is unset', async () => {
     const off = createApp(testConfig({ SANTAKEY_PASSWORD: '' }), { clientDist: '/nonexistent' });
     const res = await request(off).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'admin', password: 'a-very-long-password' });

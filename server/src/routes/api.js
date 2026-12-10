@@ -30,13 +30,14 @@ const santaKeyBody = z.object({
   password: z.string().max(200),
 });
 
-function limiter(limit, message) {
+function limiter(limit, message, countOnly) {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skipSuccessfulRequests: true,
+    ...(countOnly ? { requestWasSuccessful: (_req, res) => !countOnly.includes(res.statusCode) } : {}),
     message: { error: message },
   });
 }
@@ -122,7 +123,8 @@ function apiRoutes(config) {
     res.json(await adminUsers.deleteUser(req.params.id));
   });
 
-  const keyLimiter = limiter(10, 'Too many wrong santaKey passwords. Try again in 15 minutes.');
+  // Only wrong passwords (403) count; refused changes (409 taken, 400 self) do not.
+  const keyLimiter = limiter(10, 'Too many wrong santaKey passwords. Try again in 15 minutes.', [403]);
   /** Every santaKey change needs SANTAKEY_PASSWORD on top of the admin session. */
   const checkKeyPassword = (req, res) => {
     if (!config.santaKeyPassword) {
