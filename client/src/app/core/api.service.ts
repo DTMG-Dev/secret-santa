@@ -6,6 +6,9 @@ export interface SantaUser {
   id: string;
   name: string;
   email: string;
+  /** "Guess who" extras, set by import (no form field yet). */
+  funnyTitle: string | null;
+  guessQuote: string | null;
   /** _id of the person they gift; null until they reveal. Admin-only. */
   santaKey: string | null;
   gifteeName: string | null;

@@ -65,6 +65,15 @@ export class AdminPage implements OnInit {
     }
   }
 
+  /** Opening someone's link draws their giftee if they have none yet, so ask first. */
+  confirmOpen(event: MouseEvent, u: SantaUser) {
+    if (u.santaKey) return;
+    const ok = window.confirm(
+      `Opening ${u.name}'s link reveals for them: it draws their giftee now, as if ${u.name} opened it. Continue?`
+    );
+    if (!ok) event.preventDefault();
+  }
+
   toggleCode(id: string) {
     this.codesShown.update((s) => {
       const next = new Set(s);

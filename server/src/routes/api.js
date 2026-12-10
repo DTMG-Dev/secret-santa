@@ -17,14 +17,26 @@ const loginBody = z.object({
 const newUserBody = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Name is too long'),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address')),
+  funnyTitle: z.string().trim().max(100, 'Funny title is too long').optional(),
+  guessQuote: z.string().trim().max(500, 'Quote is too long').optional(),
+});
+/** Admin-facing shape of one person (never sent by the public reveal API). */
+const userView = (u) => ({
+  id: String(u._id),
+  name: u.name,
+  email: u.email,
+  funnyTitle: u.funnyTitle ?? null,
+  guessQuote: u.guessQuote ?? null,
 });
 const revealBody = z.object({ code: z.string().trim().max(100) });
 const editUserBody = z
   .object({
     name: newUserBody.shape.name.optional(),
     email: newUserBody.shape.email.optional(),
+    funnyTitle: newUserBody.shape.funnyTitle,
+    guessQuote: newUserBody.shape.guessQuote,
   })
-  .refine((b) => b.name !== undefined || b.email !== undefined, { message: 'Nothing to change' });
+  .refine((b) => Object.values(b).some((v) => v !== undefined), { message: 'Nothing to change' });
 const santaKeyBody = z.object({
   santaKey: z.union([z.string().regex(OBJECT_ID, 'Pick a valid person'), z.null()]),
   password: z.string().max(200),
@@ -101,7 +113,7 @@ function apiRoutes(config, { storeFor } = {}) {
 
   // Admins see who gifts whom; the public reveal API never exposes this.
   admin.get('/users', async (req, res) => {
-    const users = await SantaUser.find({}, { name: 1, email: 1, santaKey: 1 }).sort({ name: 1 }).lean();
+    const users = await SantaUser.find({}, { name: 1, email: 1, santaKey: 1, funnyTitle: 1, guessQuote: 1 }).sort({ name: 1 }).lean();
     const nameById = new Map(users.map((u) => [String(u._id), u.name]));
     res.json(
       users.map((u) => {
@@ -110,6 +122,8 @@ function apiRoutes(config, { storeFor } = {}) {
           id: String(u._id),
           name: u.name,
           email: u.email,
+          funnyTitle: u.funnyTitle ?? null,
+          guessQuote: u.guessQuote ?? null,
           santaKey,
           gifteeName: santaKey ? (nameById.get(santaKey) ?? null) : null,
         };
@@ -121,8 +135,8 @@ function apiRoutes(config, { storeFor } = {}) {
     const body = parse(newUserBody, req, res);
     if (!body) return;
     try {
-      const u = await SantaUser.create({ name: body.name, email: body.email });
-      res.status(201).json({ id: String(u._id), name: u.name, email: u.email });
+      const u = await SantaUser.create(body);
+      res.status(201).json(userView(u));
     } catch (err) {
       if (err && err.code === 11000) return res.status(409).json({ error: 'Someone with that email is already registered.' });
       throw err;
@@ -136,7 +150,7 @@ function apiRoutes(config, { storeFor } = {}) {
     const body = parse(editUserBody, req, res);
     if (!body) return;
     const u = await adminUsers.updateUser(req.params.id, body);
-    res.json({ id: String(u._id), name: u.name, email: u.email });
+    res.json(userView(u));
   });
 
   admin.delete('/users/:id', validId, async (req, res) => {

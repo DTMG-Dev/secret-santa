@@ -132,15 +132,15 @@ describe('admin users', () => {
     const b = randomObjectId();
     jest.spyOn(SantaUser, 'find').mockReturnValue(
       q([
-        { _id: a, name: 'Alice', email: 'a@x.io', santaKey: b },
+        { _id: a, name: 'Alice', email: 'a@x.io', santaKey: b, funnyTitle: 'Pixel Pandit', guessQuote: 'Guess me' },
         { _id: b, name: 'Bob', email: 'b@x.io' },
       ])
     );
     const res = await request(app).get('/api/admin/users').set('Cookie', cookie);
     expect(res.status).toBe(200);
     expect(res.body).toEqual([
-      { id: String(a), name: 'Alice', email: 'a@x.io', santaKey: String(b), gifteeName: 'Bob' },
-      { id: String(b), name: 'Bob', email: 'b@x.io', santaKey: null, gifteeName: null },
+      { id: String(a), name: 'Alice', email: 'a@x.io', funnyTitle: 'Pixel Pandit', guessQuote: 'Guess me', santaKey: String(b), gifteeName: 'Bob' },
+      { id: String(b), name: 'Bob', email: 'b@x.io', funnyTitle: null, guessQuote: null, santaKey: null, gifteeName: null },
     ]);
   });
 
@@ -156,6 +156,21 @@ describe('admin users', () => {
     expect(res.status).toBe(201);
     expect(create).toHaveBeenCalledWith({ name: 'Bob', email: 'bob@x.io' });
     expect(res.body.id).toBe(String(id));
+  });
+
+  test('accepts optional funnyTitle and guessQuote, and limits their length', async () => {
+    const cookie = await login();
+    const id = randomObjectId();
+    const create = jest
+      .spyOn(SantaUser, 'create')
+      .mockResolvedValue({ _id: id, name: 'Bob', email: 'bob@x.io', funnyTitle: 'Score Doctor', guessQuote: 'Hi' });
+    const send = (body) => request(app).post('/api/admin/users').set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    const res = await send({ name: 'Bob', email: 'bob@x.io', funnyTitle: ' Score Doctor ', guessQuote: 'Hi' });
+    expect(res.status).toBe(201);
+    expect(create).toHaveBeenCalledWith({ name: 'Bob', email: 'bob@x.io', funnyTitle: 'Score Doctor', guessQuote: 'Hi' });
+    expect(res.body).toEqual({ id: String(id), name: 'Bob', email: 'bob@x.io', funnyTitle: 'Score Doctor', guessQuote: 'Hi' });
+    expect((await send({ name: 'Bob', email: 'b2@x.io', funnyTitle: 'x'.repeat(101) })).status).toBe(400);
+    expect((await send({ name: 'Bob', email: 'b2@x.io', guessQuote: 'x'.repeat(501) })).status).toBe(400);
   });
 
   test('validates name and email', async () => {

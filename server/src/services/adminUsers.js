@@ -18,10 +18,9 @@ class AdminError extends Error {
 
 const isDuplicateKey = (err) => err && err.code === 11000;
 
-async function updateUser(id, { name, email }) {
+async function updateUser(id, fields) {
   const set = {};
-  if (name !== undefined) set.name = name;
-  if (email !== undefined) set.email = email;
+  for (const k of ['name', 'email', 'funnyTitle', 'guessQuote']) if (fields[k] !== undefined) set[k] = fields[k];
   try {
     const u = await SantaUser.findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after', runValidators: true }).lean();
     if (!u) throw new AdminError(404, 'That person no longer exists.');

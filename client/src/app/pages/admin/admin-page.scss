@@ -325,3 +325,7 @@ code.masked-code {
   letter-spacing: 0.02em;
   color: var(--muted);
 }
+
+.code-cell a.btn {
+  text-decoration: none;
+}
