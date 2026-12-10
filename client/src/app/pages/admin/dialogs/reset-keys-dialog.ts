@@ -54,7 +54,6 @@ export interface ResetKeysData {
             >
               {{ showPassword() ? '🙈' : '👁' }}
             </button>
-            <mat-hint>SANTAKEY_PASSWORD from the server .env</mat-hint>
           </mat-form-field>
         </div>
       </mat-dialog-content>

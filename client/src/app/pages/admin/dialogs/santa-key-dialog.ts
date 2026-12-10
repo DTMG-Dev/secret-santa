@@ -64,7 +64,6 @@ export interface SantaKeyData {
             >
               {{ showPassword() ? '🙈' : '👁' }}
             </button>
-            <mat-hint>SANTAKEY_PASSWORD from the server .env</mat-hint>
             <mat-error>Password is required</mat-error>
           </mat-form-field>
         </div>
