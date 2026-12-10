@@ -135,10 +135,10 @@ export class AdminPage implements OnInit {
   }
 
   /**
-   * mailto: link that opens the admin's own mail app with a ready-made
-   * invitation (personal link + secret code). Nothing is sent by the server.
+   * Invitation email for one person (personal link + secret code). The admin's
+   * own mail app or Gmail sends it; nothing is sent by the server.
    */
-  mailtoFor(u: SantaUser) {
+  private invitation(u: SantaUser) {
     const first = u.name.trim().split(/\s+/)[0];
     const body = [
       `Hi ${first},`,
@@ -155,8 +155,21 @@ export class AdminPage implements OnInit {
       '',
       'Happy holidays!',
     ].join(LINE_BREAK);
-    const subject = '🎅 Your Secret Santa link';
-    return `mailto:${encodeURIComponent(u.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return { to: u.email, subject: '🎅 Your Secret Santa link', body };
+  }
+
+  /** mailto: link: opens the computer's default mail app. */
+  mailtoFor(u: SantaUser) {
+    const m = this.invitation(u);
+    const e = encodeURIComponent;
+    return `mailto:${e(m.to)}?subject=${e(m.subject)}&body=${e(m.body)}`;
+  }
+
+  /** Gmail compose screen in a new tab, whatever the default mail app is. */
+  gmailFor(u: SantaUser) {
+    const m = this.invitation(u);
+    const e = encodeURIComponent;
+    return `https://mail.google.com/mail/?view=cm&fs=1&to=${e(m.to)}&su=${e(m.subject)}&body=${e(m.body)}`;
   }
 
   /** Personal link that opens the gift automatically. */

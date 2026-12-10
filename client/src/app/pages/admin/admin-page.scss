@@ -202,11 +202,31 @@ code {
 }
 .actions {
   white-space: nowrap;
-  .btn + .btn {
-    margin-left: 0.35rem;
-  }
   a.btn {
     text-decoration: none;
+  }
+}
+.act-row {
+  display: flex;
+  gap: 0.35rem;
+  & + & {
+    margin-top: 0.35rem;
+  }
+}
+.btn.gmail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #fff;
+  color: #3c4043;
+  border: 1px solid #dadce0;
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  &:hover {
+    background: #f6f8fc;
+    border-color: #c4c7c5;
   }
 }
 .btn.danger {
@@ -247,8 +267,11 @@ code {
     &::before {
       width: 6.5rem;
     }
-    .btn + .btn {
-      margin-left: 0;
+    .act-row {
+      flex-wrap: wrap;
+    }
+    .act-row + .act-row {
+      margin-top: 0;
     }
   }
   .link-text {
