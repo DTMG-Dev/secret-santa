@@ -320,3 +320,8 @@ code {
   gap: 0.5rem;
   justify-content: flex-end;
 }
+
+code.masked-code {
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}

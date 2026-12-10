@@ -41,6 +41,8 @@ export class AdminPage implements OnInit {
   protected refreshing = signal(false);
   /** Rows whose giftee the admin chose to show; everything else stays masked. */
   protected shown = signal<ReadonlySet<string>>(new Set());
+  /** Rows whose secret code and link are shown; masked by default (screen sharing). */
+  protected codesShown = signal<ReadonlySet<string>>(new Set());
   protected revealedCount = computed(() => this.users().filter((u) => u.santaKey).length);
   private copyTimer?: ReturnType<typeof setTimeout>;
 
@@ -61,6 +63,14 @@ export class AdminPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  toggleCode(id: string) {
+    this.codesShown.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   toggleShown(id: string) {
