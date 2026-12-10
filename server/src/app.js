@@ -66,7 +66,7 @@ function createApp(config, { clientDist = process.env.CLIENT_DIST || DEFAULT_CLI
         index: false,
         setHeaders(res, file) {
           // Angular emits content-hashed file names; everything else is no-store.
-          if (/-[A-Z0-9]{8,}\.(js|css|woff2?)$/i.test(path.basename(file))) {
+          if (/-[A-Za-z0-9_]{8,}\.(js|css|woff2?)$/.test(path.basename(file))) {
             res.set('Cache-Control', 'public, max-age=31536000, immutable');
           } else {
             res.set('Cache-Control', 'no-store');

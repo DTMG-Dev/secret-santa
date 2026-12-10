@@ -2,7 +2,7 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { Admin } = require('../models');
 const { validate } = require('../middleware/validate');
 const { COOKIE, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');

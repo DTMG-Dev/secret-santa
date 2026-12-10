@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { Participant, Assignment } = require('../models');
 const { hashToken, isWellFormedToken } = require('../lib/tokens');
 const { getEvent } = require('../services/eventService');
@@ -37,15 +37,19 @@ function participantRoutes(config) {
 
   async function respond(req, res, reveal) {
     const started = Date.now();
-    let body = { status: 'invalid', firstName: null, receiverName: null, event: null };
+    let body;
+    let status = 200;
     try {
       body = await lookup(req.params.token, reveal);
     } catch (err) {
+      // Infrastructure failure (e.g. DB down): independent of the token, so it reveals nothing.
       console.error('[participant]', err && err.message);
+      status = 503;
+      body = { status: 'error', firstName: null, receiverName: null, event: null };
     }
     const wait = MIN_RESPONSE_MS - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    res.status(200).json(body);
+    res.status(status).json(body);
   }
 
   async function lookup(token, reveal) {

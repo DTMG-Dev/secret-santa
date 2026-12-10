@@ -1,0 +1,74 @@
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🎁</span>
+    <div>
+      <p class="eyebrow">Secret Santa · Organizer</p>
+      <h1>{{ store.event()?.name || 'Secret Santa' }}</h1>
+    </div>
+  </div>
+  <button type="button" class="btn ghost light small" (click)="logout()">Sign out</button>
+</header>
+
+<main id="main" tabindex="-1" class="wrap">
+  @if (store.event(); as ev) {
+    <section class="stats" aria-label="Summary">
+      <div class="stat">
+        <span class="num">{{ ev.participantCount ?? store.participants().length }}</span>
+        <span class="lbl">Participants</span>
+      </div>
+      <div class="stat">
+        <span class="num">{{ ev.viewedCount ?? 0 }}</span>
+        <span class="lbl">Opened their link</span>
+      </div>
+      <div class="stat">
+        <span class="num">
+          @if (ev.drawLocked) { 🔒 Locked } @else if (ev.drawn) { ✅ Drawn } @else { — }
+        </span>
+        <span class="lbl">
+          @if (ev.lastDrawAt) { Last draw {{ formatDate(ev.lastDrawAt, true) }} } @else { Not drawn yet }
+        </span>
+      </div>
+    </section>
+
+    @if (ev.drawStale) {
+      <div class="alert" role="status">
+        Rules or teams changed since the last draw. <button type="button" class="linkish" (click)="select('draw')">Re-draw</button> to apply them.
+      </div>
+    }
+  }
+
+  <div class="tabs" role="tablist" aria-label="Dashboard sections">
+    @for (t of tabs; track t.id; let i = $index) {
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
+        [id]="'tab-' + t.id"
+        [attr.aria-selected]="tab() === t.id"
+        [attr.aria-controls]="'panel-' + t.id"
+        [tabindex]="tab() === t.id ? 0 : -1"
+        (click)="select(t.id)"
+        (keydown)="onTabKey($event, i)"
+      >
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  <section class="card panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()" tabindex="0">
+    @if (store.loading()) {
+      <p role="status">Loading…</p>
+    } @else {
+      @switch (tab()) {
+        @case ('event') { <app-event-panel /> }
+        @case ('participants') { <app-participants-panel /> }
+        @case ('rules') { <app-rules-panel /> }
+        @case ('draw') { <app-draw-panel /> }
+        @case ('links') { <app-links-panel /> }
+        @case ('results') { <app-results-panel /> }
+      }
+    }
+  </section>
+</main>
+
+<app-confirm-dialog />

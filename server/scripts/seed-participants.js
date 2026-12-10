@@ -29,7 +29,8 @@ function parseFile(text) {
 }
 
 async function main() {
-  const file = path.resolve(process.argv[2] || 'participants.txt');
+  // INIT_CWD = where `npm run` was invoked, so relative paths work from the repo root too.
+  const file = path.resolve(process.env.INIT_CWD || process.cwd(), process.argv[2] || 'participants.txt');
   if (!fs.existsSync(file)) throw new Error(`File not found: ${file}`);
   const people = parseFile(fs.readFileSync(file, 'utf8'));
   if (!people.length) throw new Error('No names found in file.');
