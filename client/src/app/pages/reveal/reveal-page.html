@@ -63,6 +63,8 @@
           </div>
           <p class="muted hush">Shh… keep it secret, keep it merry. 🤫</p>
           @if (clue(); as c) {
+            <!-- Hidden when your Santa has no title or quote to share. -->
+            @if (!c.drawn || c.title || c.quote) {
             <div class="clue">
               <p class="clue-head">🕵️ A clue about <em>your</em> Secret Santa</p>
               @if (!c.drawn) {
@@ -78,6 +80,7 @@
                 }
               }
             </div>
+            }
           }
           <button type="button" class="btn outline" (click)="done()">{{ fromLink() ? '🏠 Back to home' : 'Done' }}</button>
         </div>
