@@ -451,3 +451,11 @@ input {
     animation: none;
   }
 }
+
+.greeting {
+  margin: 0 0 0.15rem;
+  font-size: 1.15rem;
+  strong {
+    color: var(--berry, #b3261e);
+  }
+}

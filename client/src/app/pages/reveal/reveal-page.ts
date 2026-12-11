@@ -50,6 +50,8 @@ export class RevealPage implements OnInit, OnDestroy {
   protected error = signal('');
   protected giftee = signal('');
   protected clue = signal<SantaClue | null>(null);
+  /** First name of the person whose code or link this is. */
+  protected you = signal<string | null>(null);
   protected line = signal(LOADING_LINES[0]);
   protected confetti = CONFETTI;
   protected orbit = ORBIT;
@@ -74,7 +76,8 @@ export class RevealPage implements OnInit, OnDestroy {
     this.startLines();
     const suspense = wait(this.fromLink() ? MIN_SUSPENSE_MS.link : MIN_SUSPENSE_MS.manual);
     try {
-      const [{ name, clue }] = await Promise.all([this.api.reveal(code), suspense]);
+      const [{ you, name, clue }] = await Promise.all([this.api.reveal(code), suspense]);
+      this.you.set(you ?? null);
       this.giftee.set(name);
       this.clue.set(clue ?? null);
       this.phase.set('opening');
@@ -98,6 +101,7 @@ export class RevealPage implements OnInit, OnDestroy {
     this.entered = '';
     this.giftee.set('');
     this.clue.set(null);
+    this.you.set(null);
     this.error.set('');
     this.phase.set('idle');
     setTimeout(() => this.codeField()?.nativeElement.focus());

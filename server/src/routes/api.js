@@ -30,6 +30,8 @@ const userView = (u) => ({
   funnyTitle: u.funnyTitle ?? null,
   guessQuote: u.guessQuote ?? null,
 });
+/** "Asha Rao" -> "Asha": the reveal greets people by first name only. */
+const firstName = (full) => (full ? String(full).trim().split(/\s+/)[0] : null);
 const revealBody = z.object({ code: z.string().trim().max(100) });
 const editUserBody = z
   .object({
@@ -217,9 +219,10 @@ function apiRoutes(config, { storeFor } = {}) {
     try {
       const code = body.code.toLowerCase();
       const name = await revealFor(code);
-      // Only the giftee's name, plus a clue about their own Santa (funny title,
-      // and the quote when the admin allows it), ever leaves the server.
-      res.json({ name, clue: await clueFor(code) });
+      const me = await SantaUser.findById(code, { _id: 0, name: 1 }).lean();
+      // Only your own first name, your giftee's name and a clue about your own
+      // Santa (funny title, plus the quote when the admin allows it) leave the server.
+      res.json({ you: firstName(me && me.name), name, clue: await clueFor(code) });
     } catch (err) {
       if (err && err.code === 'unknown_code') return notFound();
       throw err;

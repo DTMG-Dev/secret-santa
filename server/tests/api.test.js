@@ -315,12 +315,18 @@ describe('reveal', () => {
     const me = randomObjectId();
     const giftee = randomObjectId();
     jest.spyOn(SantaUser, 'find').mockReturnValue(q([{ _id: me, santaKey: giftee }, { _id: giftee }]));
-    jest.spyOn(SantaUser, 'findById').mockReturnValue(q({ _id: giftee, name: 'Carla' }));
+    const findById = jest
+      .spyOn(SantaUser, 'findById')
+      .mockReturnValueOnce(q({ _id: giftee, name: 'Carla' }))
+      .mockReturnValueOnce(q({ name: '  Dan Van Brown ' }));
     jest.spyOn(SantaUser, 'findOne').mockReturnValue(q(null)); // nobody has drawn me yet
     const update = jest.spyOn(SantaUser, 'findOneAndUpdate');
     const res = await reveal(String(me).toUpperCase());
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ name: 'Carla', clue: { drawn: false, title: null, quote: null } });
+    expect(res.body).toEqual({ you: 'Dan', name: 'Carla', clue: { drawn: false, title: null, quote: null } });
+    // My own record: only the name is read, and only the first name is sent.
+    expect(String(findById.mock.calls[1][0])).toBe(String(me));
+    expect(findById.mock.calls[1][1]).toEqual({ _id: 0, name: 1 });
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -334,7 +340,7 @@ describe('reveal', () => {
       .mockReturnValue(q({ funnyTitle: 'Score Doctor', guessQuote: 'Guess me' }));
     const setting = jest.spyOn(Setting, 'findById').mockReturnValue(q({ _id: 'app', showQuoteClue: false }));
     let res = await reveal(String(me));
-    expect(res.body).toEqual({ name: 'Carla', clue: { drawn: true, title: 'Score Doctor', quote: null } });
+    expect(res.body).toEqual({ you: 'Carla', name: 'Carla', clue: { drawn: true, title: 'Score Doctor', quote: null } });
     // The Santa is looked up by who holds my code as santaKey; name/email/_id are never selected.
     expect(String(findOne.mock.calls[0][0].santaKey)).toBe(String(me));
     expect(findOne.mock.calls[0][1]).toEqual({ _id: 0, funnyTitle: 1, guessQuote: 1 });

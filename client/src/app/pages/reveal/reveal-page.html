@@ -55,6 +55,9 @@
 
       @if (phase() === 'revealed') {
         <div class="result" role="status" aria-live="polite">
+          @if (you()) {
+            <p class="greeting">Hi <strong>{{ you() }}</strong>! 👋</p>
+          }
           <p class="lead-in">You are the Secret Santa for</p>
           <div class="tag">
             <span class="hole"></span>
