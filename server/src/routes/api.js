@@ -5,6 +5,8 @@ const { z } = require('zod');
 const { rateLimit } = require('express-rate-limit');
 const { SantaUser } = require('../models/SantaUser');
 const { revealFor } = require('../services/assign');
+const { clueFor } = require('../services/clue');
+const { getSettings, updateSettings } = require('../models/Setting');
 const adminUsers = require('../services/adminUsers');
 const { COOKIE, safeEqual, checkCredentials, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');
 
@@ -28,6 +30,8 @@ const userView = (u) => ({
   funnyTitle: u.funnyTitle ?? null,
   guessQuote: u.guessQuote ?? null,
 });
+/** "Asha Rao" -> "Asha": the reveal greets people by first name only. */
+const firstName = (full) => (full ? String(full).trim().split(/\s+/)[0] : null);
 const revealBody = z.object({ code: z.string().trim().max(100) });
 const editUserBody = z
   .object({
@@ -110,6 +114,13 @@ function apiRoutes(config, { storeFor } = {}) {
   // ---- Admin (server-side protected) ---------------------------------------
   const admin = express.Router();
   admin.use(requireAdmin(config));
+
+  admin.get('/settings', async (req, res) => res.json(await getSettings()));
+  admin.put('/settings', async (req, res) => {
+    const body = parse(z.object({ showQuoteClue: z.boolean() }), req, res);
+    if (!body) return;
+    res.json(await updateSettings(body));
+  });
 
   // Admins see who gifts whom; the public reveal API never exposes this.
   admin.get('/users', async (req, res) => {
@@ -206,9 +217,12 @@ function apiRoutes(config, { storeFor } = {}) {
       res.status(404).json({ error: "We couldn't find that secret code. Check it and try again.", code: 'unknown_code' });
     if (!OBJECT_ID.test(body.code)) return notFound();
     try {
-      const name = await revealFor(body.code.toLowerCase());
-      // Only the giftee's name ever leaves the server.
-      res.json({ name });
+      const code = body.code.toLowerCase();
+      const name = await revealFor(code);
+      const me = await SantaUser.findById(code, { _id: 0, name: 1 }).lean();
+      // Only your own first name, your giftee's name and a clue about your own
+      // Santa (funny title, plus the quote when the admin allows it) leave the server.
+      res.json({ you: firstName(me && me.name), name, clue: await clueFor(code) });
     } catch (err) {
       if (err && err.code === 'unknown_code') return notFound();
       throw err;

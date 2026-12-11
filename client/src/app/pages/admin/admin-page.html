@@ -66,6 +66,12 @@
         <input matInput type="search" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
       </mat-form-field>
     </div>
+    <div class="clue-toggle">
+      <mat-slide-toggle [checked]="showQuoteClue()" [disabled]="savingClue() || loading()" (change)="setQuoteClue($event.checked)">
+        🕵️ Show quote clues
+      </mat-slide-toggle>
+      <span class="muted">After revealing, everyone sees their own Santa's funny title. Turn this on to also show the Santa's quote.</span>
+    </div>
     <p class="muted hint">Share each person's code or personal link privately with them.</p>
 
     @if (notice(); as n) {

@@ -2,7 +2,9 @@
   <div class="hero">
     <p class="eyebrow script">Ho ho ho!</p>
     @if (fromLink()) {
-      <h1>A surprise is <span class="shine">waiting for you</span></h1>
+      <h1>
+        A surprise is <span class="shine">waiting for you</span>@if (you()) {<span class="you">, <span class="shine">{{ you() }}</span>!</span>}
+      </h1>
       <p class="lead">Santa left a little gift with your name on it. Let's unwrap who you'll be buying a present for!</p>
     } @else {
       <h1>Reveal your <span class="shine">Secret Santa</span></h1>
@@ -62,6 +64,26 @@
             <span class="name">{{ giftee() }}!</span>
           </div>
           <p class="muted hush">Shh… keep it secret, keep it merry. 🤫</p>
+          @if (clue(); as c) {
+            <!-- Hidden when your Santa has no title or quote to share. -->
+            @if (!c.drawn || c.title || c.quote) {
+            <div class="clue">
+              <p class="clue-head">🕵️ A clue about <em>your</em> Secret Santa</p>
+              @if (!c.drawn) {
+                <p class="clue-wait">Your Secret Santa hasn't drawn yet. Open your link again later to get a clue.</p>
+              } @else {
+                @if (c.title) {
+                  <p class="clue-title">They're known as <strong>“{{ c.title }}”</strong></p>
+                }
+                @if (c.quote) {
+                  <blockquote class="clue-quote">“{{ c.quote }}”</blockquote>
+                } @else {
+                  <p class="clue-later">More clues coming closer to gift day… 👀</p>
+                }
+              }
+            </div>
+            }
+          }
           <button type="button" class="btn outline" (click)="done()">{{ fromLink() ? '🏠 Back to home' : 'Done' }}</button>
         </div>
       } @else if (phase() === 'loading' || phase() === 'opening') {

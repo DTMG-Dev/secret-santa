@@ -14,6 +14,17 @@ export interface SantaUser {
   gifteeName: string | null;
 }
 
+/** A hint about who is buying for you; never their name. drawn=false: nobody has drawn you yet. */
+export interface SantaClue {
+  drawn: boolean;
+  title: string | null;
+  quote: string | null;
+}
+
+export interface AppSettings {
+  showQuoteClue: boolean;
+}
+
 export interface SantaKeyChange {
   santaKey: string | null;
   gifteeName: string | null;
@@ -59,7 +70,13 @@ export class ApiService {
   }
 
   reveal(code: string) {
-    return firstValueFrom(this.http.post<{ name: string }>('/api/reveal', { code }));
+    return firstValueFrom(this.http.post<{ you: string | null; name: string; clue: SantaClue }>('/api/reveal', { code }));
+  }
+  settings() {
+    return firstValueFrom(this.http.get<AppSettings>('/api/admin/settings'));
+  }
+  updateSettings(patch: AppSettings) {
+    return firstValueFrom(this.http.put<AppSettings>('/api/admin/settings', patch));
   }
 }
 

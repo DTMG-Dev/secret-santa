@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { EditUserDialog } from './dialogs/edit-user-dialog';
 import { DeleteUserData, DeleteUserDialog } from './dialogs/delete-user-dialog';
 import { SantaKeyData, SantaKeyDialog } from './dialogs/santa-key-dialog';
@@ -36,6 +37,7 @@ const LINE_BREAK = String.fromCharCode(13, 10);
     MatMenuModule,
     MatChipsModule,
     MatProgressBarModule,
+    MatSlideToggleModule,
   ],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
@@ -83,10 +85,28 @@ export class AdminPage implements OnInit {
     void this.load();
   }
 
+  /** Show each person their Secret Santa's quote as a clue (the title is always shown). */
+  protected showQuoteClue = signal(false);
+  protected savingClue = signal(false);
+
+  async setQuoteClue(on: boolean) {
+    this.savingClue.set(true);
+    try {
+      this.showQuoteClue.set((await this.api.updateSettings({ showQuoteClue: on })).showQuoteClue);
+      this.notice.set({ kind: 'ok', text: on ? 'Quote clues are on: people now see their Santa’s quote.' : 'Quote clues are off: people see only their Santa’s title.' });
+    } catch (e) {
+      if (!(await this.handleAuth(e))) this.notice.set({ kind: 'error', text: errorMessage(e) });
+    } finally {
+      this.savingClue.set(false);
+    }
+  }
+
   async load() {
     this.listError.set('');
     try {
-      this.users.set(await this.api.users());
+      const [users, settings] = await Promise.all([this.api.users(), this.api.settings()]);
+      this.users.set(users);
+      this.showQuoteClue.set(settings.showQuoteClue);
     } catch (e) {
       if (!(await this.handleAuth(e))) this.listError.set(errorMessage(e));
     } finally {

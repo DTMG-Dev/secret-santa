@@ -8,6 +8,7 @@ const request = require('supertest');
 const { Types } = require('mongoose');
 const { createApp } = require('../src/app');
 const { SantaUser, randomObjectId } = require('../src/models/SantaUser');
+const { Setting } = require('../src/models/Setting');
 const adminUsers = require('../src/services/adminUsers');
 const { testConfig, q } = require('./helpers');
 
@@ -310,16 +311,42 @@ describe('reveal', () => {
     expect(res.body.error).toMatch(/couldn't find/);
   });
 
-  test('existing assignment is returned unchanged and only the name is sent', async () => {
+  test('existing assignment is returned unchanged; only the name and a clue are sent', async () => {
     const me = randomObjectId();
     const giftee = randomObjectId();
     jest.spyOn(SantaUser, 'find').mockReturnValue(q([{ _id: me, santaKey: giftee }, { _id: giftee }]));
-    jest.spyOn(SantaUser, 'findById').mockReturnValue(q({ _id: giftee, name: 'Carla' }));
+    const findById = jest
+      .spyOn(SantaUser, 'findById')
+      .mockReturnValueOnce(q({ _id: giftee, name: 'Carla' }))
+      .mockReturnValueOnce(q({ name: '  Dan Van Brown ' }));
+    jest.spyOn(SantaUser, 'findOne').mockReturnValue(q(null)); // nobody has drawn me yet
     const update = jest.spyOn(SantaUser, 'findOneAndUpdate');
     const res = await reveal(String(me).toUpperCase());
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ name: 'Carla' });
+    expect(res.body).toEqual({ you: 'Dan', name: 'Carla', clue: { drawn: false, title: null, quote: null } });
+    // My own record: only the name is read, and only the first name is sent.
+    expect(String(findById.mock.calls[1][0])).toBe(String(me));
+    expect(findById.mock.calls[1][1]).toEqual({ _id: 0, name: 1 });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  test("clue gives my Santa's title, and the quote only when the admin turns it on", async () => {
+    const me = randomObjectId();
+    const giftee = randomObjectId();
+    jest.spyOn(SantaUser, 'find').mockReturnValue(q([{ _id: me, santaKey: giftee }, { _id: giftee, santaKey: me }]));
+    jest.spyOn(SantaUser, 'findById').mockReturnValue(q({ _id: giftee, name: 'Carla' }));
+    const findOne = jest
+      .spyOn(SantaUser, 'findOne')
+      .mockReturnValue(q({ funnyTitle: 'Score Doctor', guessQuote: 'Guess me' }));
+    const setting = jest.spyOn(Setting, 'findById').mockReturnValue(q({ _id: 'app', showQuoteClue: false }));
+    let res = await reveal(String(me));
+    expect(res.body).toEqual({ you: 'Carla', name: 'Carla', clue: { drawn: true, title: 'Score Doctor', quote: null } });
+    // The Santa is looked up by who holds my code as santaKey; name/email/_id are never selected.
+    expect(String(findOne.mock.calls[0][0].santaKey)).toBe(String(me));
+    expect(findOne.mock.calls[0][1]).toEqual({ _id: 0, funnyTitle: 1, guessQuote: 1 });
+    setting.mockReturnValue(q({ _id: 'app', showQuoteClue: true }));
+    res = await reveal(String(me));
+    expect(res.body.clue).toEqual({ drawn: true, title: 'Score Doctor', quote: 'Guess me' });
   });
 
   test('a lone user is told there is nobody to buy for', async () => {
@@ -336,5 +363,21 @@ describe('reveal', () => {
     expect(Types.ObjectId.isValid(a)).toBe(true);
     // Default ObjectIds from one process share bytes 4..8; random ones should not.
     expect(a.slice(8, 18)).not.toBe(b.slice(8, 18));
+  });
+});
+
+describe('admin settings', () => {
+  test('needs admin, validates, and saves showQuoteClue', async () => {
+    expect((await request(app).get('/api/admin/settings')).status).toBe(401);
+    const cookie = await login();
+    jest.spyOn(Setting, 'findById').mockReturnValue(q(null));
+    expect((await request(app).get('/api/admin/settings').set('Cookie', cookie)).body).toEqual({ showQuoteClue: false });
+    const save = jest.spyOn(Setting, 'findByIdAndUpdate').mockReturnValue(q({ _id: 'app', showQuoteClue: true }));
+    const put = (body) => request(app).put('/api/admin/settings').set('Origin', ORIGIN).set('Cookie', cookie).send(body);
+    expect((await put({ showQuoteClue: 'yes' })).status).toBe(400);
+    const res = await put({ showQuoteClue: true });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ showQuoteClue: true });
+    expect(save.mock.calls[0][1]).toEqual({ $set: { showQuoteClue: true } });
   });
 });
