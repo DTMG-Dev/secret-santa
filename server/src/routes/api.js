@@ -5,6 +5,8 @@ const { z } = require('zod');
 const { rateLimit } = require('express-rate-limit');
 const { SantaUser } = require('../models/SantaUser');
 const { revealFor } = require('../services/assign');
+const { clueFor } = require('../services/clue');
+const { getSettings, updateSettings } = require('../models/Setting');
 const adminUsers = require('../services/adminUsers');
 const { COOKIE, safeEqual, checkCredentials, cookieOptions, signSession, requireAdmin } = require('../middleware/auth');
 
@@ -111,6 +113,13 @@ function apiRoutes(config, { storeFor } = {}) {
   const admin = express.Router();
   admin.use(requireAdmin(config));
 
+  admin.get('/settings', async (req, res) => res.json(await getSettings()));
+  admin.put('/settings', async (req, res) => {
+    const body = parse(z.object({ showQuoteClue: z.boolean() }), req, res);
+    if (!body) return;
+    res.json(await updateSettings(body));
+  });
+
   // Admins see who gifts whom; the public reveal API never exposes this.
   admin.get('/users', async (req, res) => {
     const users = await SantaUser.find({}, { name: 1, email: 1, santaKey: 1, funnyTitle: 1, guessQuote: 1 }).sort({ name: 1 }).lean();
@@ -206,9 +215,11 @@ function apiRoutes(config, { storeFor } = {}) {
       res.status(404).json({ error: "We couldn't find that secret code. Check it and try again.", code: 'unknown_code' });
     if (!OBJECT_ID.test(body.code)) return notFound();
     try {
-      const name = await revealFor(body.code.toLowerCase());
-      // Only the giftee's name ever leaves the server.
-      res.json({ name });
+      const code = body.code.toLowerCase();
+      const name = await revealFor(code);
+      // Only the giftee's name, plus a clue about their own Santa (funny title,
+      // and the quote when the admin allows it), ever leaves the server.
+      res.json({ name, clue: await clueFor(code) });
     } catch (err) {
       if (err && err.code === 'unknown_code') return notFound();
       throw err;

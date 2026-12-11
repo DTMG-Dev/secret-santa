@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiService, errorMessage } from '../../core/api.service';
+import { ApiService, errorMessage, SantaClue } from '../../core/api.service';
 import { Santa } from '../../decor/santa';
 import { Holly } from '../../decor/holly';
 
@@ -49,6 +49,7 @@ export class RevealPage implements OnInit, OnDestroy {
   protected phase = signal<Phase>('idle');
   protected error = signal('');
   protected giftee = signal('');
+  protected clue = signal<SantaClue | null>(null);
   protected line = signal(LOADING_LINES[0]);
   protected confetti = CONFETTI;
   protected orbit = ORBIT;
@@ -73,8 +74,9 @@ export class RevealPage implements OnInit, OnDestroy {
     this.startLines();
     const suspense = wait(this.fromLink() ? MIN_SUSPENSE_MS.link : MIN_SUSPENSE_MS.manual);
     try {
-      const [{ name }] = await Promise.all([this.api.reveal(code), suspense]);
+      const [{ name, clue }] = await Promise.all([this.api.reveal(code), suspense]);
       this.giftee.set(name);
+      this.clue.set(clue ?? null);
       this.phase.set('opening');
       setTimeout(() => this.phase.set('revealed'), 800);
     } catch (e) {
@@ -95,6 +97,7 @@ export class RevealPage implements OnInit, OnDestroy {
     }
     this.entered = '';
     this.giftee.set('');
+    this.clue.set(null);
     this.error.set('');
     this.phase.set('idle');
     setTimeout(() => this.codeField()?.nativeElement.focus());
