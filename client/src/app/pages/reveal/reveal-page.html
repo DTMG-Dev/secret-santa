@@ -6,6 +6,9 @@
         A surprise is <span class="shine">waiting for you</span>@if (you()) {<span class="you">, <span class="shine">{{ you() }}</span>!</span>}
       </h1>
       <p class="lead">Santa left a little gift with your name on it. Let's unwrap who you'll be buying a present for!</p>
+    } @else if (you() && phase() === 'revealed') {
+      <h1>Merry Christmas, <span class="shine you">{{ you() }}</span>!</h1>
+      <p class="lead">Here's who you're buying a present for. Keep it secret!</p>
     } @else {
       <h1>Reveal your <span class="shine">Secret Santa</span></h1>
       <p class="lead">Enter the secret code from your organizer to unwrap the name of the person you're buying a gift for.</p>
