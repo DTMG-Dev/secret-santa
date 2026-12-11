@@ -85,7 +85,7 @@ export class AdminPage implements OnInit {
     void this.load();
   }
 
-  /** Show each person their Secret Santa's quote as a clue (the title is always shown). */
+  /** Show each person a clue (funny title and quote) about their own Secret Santa. */
   protected showQuoteClue = signal(false);
   protected savingClue = signal(false);
 
@@ -93,7 +93,7 @@ export class AdminPage implements OnInit {
     this.savingClue.set(true);
     try {
       this.showQuoteClue.set((await this.api.updateSettings({ showQuoteClue: on })).showQuoteClue);
-      this.notice.set({ kind: 'ok', text: on ? 'Quote clues are on: people now see their Santa’s quote.' : 'Quote clues are off: people see only their Santa’s title.' });
+      this.notice.set({ kind: 'ok', text: on ? 'Santa clues are on: people now see their Santa’s title and quote.' : 'Santa clues are off: no clue is shown after revealing.' });
     } catch (e) {
       if (!(await this.handleAuth(e))) this.notice.set({ kind: 'error', text: errorMessage(e) });
     } finally {
