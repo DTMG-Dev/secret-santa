@@ -2,7 +2,9 @@
   <div class="hero">
     <p class="eyebrow script">Ho ho ho!</p>
     @if (fromLink()) {
-      <h1>A surprise is <span class="shine">waiting for you</span></h1>
+      <h1>
+        A surprise is <span class="shine">waiting for you</span>@if (you()) {<span class="you">, <span class="shine">{{ you() }}</span>!</span>}
+      </h1>
       <p class="lead">Santa left a little gift with your name on it. Let's unwrap who you'll be buying a present for!</p>
     } @else {
       <h1>Reveal your <span class="shine">Secret Santa</span></h1>
@@ -55,9 +57,6 @@
 
       @if (phase() === 'revealed') {
         <div class="result" role="status" aria-live="polite">
-          @if (you()) {
-            <p class="greeting">Hi <strong>{{ you() }}</strong>! 👋</p>
-          }
           <p class="lead-in">You are the Secret Santa for</p>
           <div class="tag">
             <span class="hole"></span>
