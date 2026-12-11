@@ -17,6 +17,15 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
 }));
 
 const ORBIT = Array.from({ length: 8 }, (_, i) => ({ angle: i * 45, delay: i * 120 }));
+/** Sparkles that keep drifting up out of the opened box. */
+const RISE = [
+  { dx: -34, delay: 0, size: 0.9 },
+  { dx: 18, delay: 450, size: 1.15 },
+  { dx: -8, delay: 900, size: 0.8 },
+  { dx: 38, delay: 1350, size: 1 },
+  { dx: -24, delay: 1800, size: 1.2 },
+  { dx: 6, delay: 2250, size: 0.85 },
+];
 
 const LOADING_LINES = [
   'Santa is checking his list…',
@@ -55,6 +64,7 @@ export class RevealPage implements OnInit, OnDestroy {
   protected line = signal(LOADING_LINES[0]);
   protected confetti = CONFETTI;
   protected orbit = ORBIT;
+  protected rise = RISE;
   private lineTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {

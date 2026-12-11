@@ -39,9 +39,19 @@
           <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
         }
         <div class="lid"><span class="bow"></span></div>
-        <div class="box"></div>
+        <div class="box">
+          @if (phase() === 'opening' || phase() === 'revealed') {
+            <span class="mouth"></span>
+          }
+        </div>
         @if (phase() === 'opening' || phase() === 'revealed') {
+          <div class="rays"></div>
           <div class="glow"></div>
+          <div class="rise">
+            @for (r of rise; track $index) {
+              <i [style.--dx]="r.dx + 'px'" [style.animation-delay.ms]="800 + r.delay" [style.font-size.rem]="r.size">✦</i>
+            }
+          </div>
           <div class="confetti">
             @for (c of confetti; track $index) {
               <i
