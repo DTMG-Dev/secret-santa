@@ -70,7 +70,7 @@ export class ApiService {
   }
 
   reveal(code: string) {
-    return firstValueFrom(this.http.post<{ you: string | null; name: string; clue: SantaClue }>('/api/reveal', { code }));
+    return firstValueFrom(this.http.post<{ you: string | null; name: string; clue: SantaClue | null }>('/api/reveal', { code }));
   }
   settings() {
     return firstValueFrom(this.http.get<AppSettings>('/api/admin/settings'));

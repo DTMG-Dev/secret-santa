@@ -6,7 +6,7 @@ const { Schema, model } = require('mongoose');
 const SettingSchema = new Schema(
   {
     _id: { type: String },
-    // Show each person their Secret Santa's guessQuote as a clue (the title is always shown).
+    // Show each person a clue about their own Secret Santa (funny title and quote).
     showQuoteClue: { type: Boolean, default: false },
   },
   { versionKey: false }
