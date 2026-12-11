@@ -81,7 +81,7 @@ input {
   position: relative;
   width: 8.5rem;
   height: 8rem;
-  margin: 0.75rem auto 1.75rem;
+  margin: 1.4rem auto 1.1rem;
 }
 .box,
 .lid {
@@ -96,8 +96,10 @@ input {
 }
 .box {
   bottom: 0;
+  z-index: 1;
   width: 7.2rem;
   height: 5.2rem;
+  transform-origin: 50% 100%;
   box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.12), 0 10px 18px rgb(0 0 0 / 0.2);
 }
 .lid {
@@ -106,7 +108,8 @@ input {
   height: 1.9rem;
   z-index: 2;
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.15);
-  transition: transform 0.65s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.6s ease 0.25s;
+  /* Hinged at the back-left corner, so it tips open like a real lid. */
+  transform-origin: 6% 100%;
 }
 .bow {
   position: absolute;
@@ -139,9 +142,83 @@ input {
   will-change: transform;
   animation: float 3.2s ease-in-out infinite;
 }
+/* ---- Opening: box squashes, lid pops up and tips open, light pours out ---- */
+.gift.open .box {
+  animation: box-pop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
 .gift.open .lid {
-  transform: translate(2.2rem, -4.5rem) rotate(32deg);
+  animation: lid-open 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes box-pop {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.07, 0.9); }
+  60% { transform: scale(0.97, 1.04); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes lid-open {
+  0% { transform: none; }
+  22% { transform: translateY(-1.1rem) rotate(3deg); }
+  100% { transform: translate(-0.2rem, -0.25rem) rotate(-18deg); }
+}
+/* Dark inside of the opened box, lit from within. */
+.mouth {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: -0.55rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 60%, #fff4c4 0%, #ffd66b 22%, #5a1414 62%, #2a0808 100%);
+  box-shadow: 0 0 18px 6px rgb(255 214 102 / 0.55);
+  animation: mouth-glow 2.4s ease-in-out 0.6s infinite;
+}
+@keyframes mouth-glow {
+  50% { box-shadow: 0 0 26px 10px rgb(255 214 102 / 0.75); }
+}
+.rays {
+  position: absolute;
+  left: 50%;
+  bottom: 4.9rem;
+  width: 13rem;
+  height: 13rem;
+  translate: -50% 50%;
+  z-index: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 214 102 / 0.42) 0deg 7deg, transparent 7deg 22deg);
+  mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  clip-path: inset(0 0 50% 0);
   opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    rays-in 0.9s ease-out 0.15s forwards,
+    rays-spin 18s linear infinite;
+}
+@keyframes rays-in {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes rays-spin {
+  to { transform: rotate(360deg); }
+}
+.rise {
+  position: absolute;
+  left: 50%;
+  bottom: 4.6rem;
+  z-index: 1;
+  i {
+    position: absolute;
+    left: -0.4rem;
+    font-style: normal;
+    color: var(--gold);
+    text-shadow: 0 0 6px rgb(255 214 102 / 0.9);
+    opacity: 0;
+    animation: rise 2.7s ease-out infinite;
+  }
+}
+@keyframes rise {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--dx), -4.2rem) scale(1); opacity: 0; }
 }
 .sparkle {
   position: absolute;
@@ -154,6 +231,7 @@ input {
 }
 .glow {
   position: absolute;
+  z-index: 0;
   left: 50%;
   top: 30%;
   width: 10rem;
@@ -456,4 +534,19 @@ input {
 .you {
   white-space: nowrap;
   animation: clue-in 0.5s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift.open .box,
+  .rays,
+  .rise i {
+    animation: none;
+  }
+  .gift.open .lid {
+    animation: none;
+    transform: translate(-0.2rem, -0.25rem) rotate(-18deg);
+  }
+  .rays {
+    opacity: 1;
+  }
 }
